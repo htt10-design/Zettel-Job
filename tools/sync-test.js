@@ -36,6 +36,7 @@ async function api(req, res, url) {
     return send(res, 400, { message: 'Failed to authenticate.' });
   }
   if (req.headers.authorization !== TOKEN) return send(res, 401, { message: 'unauthorized' });
+  if (p === '/api/collections/users/auth-refresh' && req.method === 'POST') return send(res, 200, { token: TOKEN, record: { id: 'user1' } });
 
   let m;
   if (p === '/api/collections/zj_items/records' && req.method === 'GET') {
@@ -194,6 +195,10 @@ function assert(cond, msg, errors) { if (!cond) errors.push('ASSERT: ' + msg); }
   });
   assert(t === 'true|office', `Nach Zurücksetzen wieder da: ${t}`, errors);
   assert([...items.values()].some(r => r.key === 'job:jobA' && !r.deleted), 'Server-Daten nicht gelöscht', errors);
+
+  // Abgelaufene Anmeldung → klare Meldung, Token weg (statt „Failed to create record“)
+  t = await handy.evaluate(async () => { const keep = syncCfg.token; syncCfg.token = 'abgelaufen'; const ok = await runSync(false); const r = [ok, syncCfg.lastError, syncCfg.token].join('|'); syncCfg.token = keep; syncCfg.lastError = ''; return r; });
+  assert(t === 'false|Anmeldung abgelaufen – bitte neu anmelden|', `Abgelaufene Anmeldung: ${t}`, errors);
 
   // Server weg → App läuft weiter, Status „offline“
   const before = server.listening;

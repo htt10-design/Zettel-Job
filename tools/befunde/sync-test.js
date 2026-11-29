@@ -39,6 +39,7 @@ async function api(req, res, url) {
     return send(res, 400, { message: 'Failed to authenticate.' });
   }
   if (req.headers.authorization !== TOKEN) return send(res, 401, { message: 'unauthorized' });
+  if (p === '/api/collections/users/auth-refresh' && req.method === 'POST') return send(res, 200, { token: TOKEN, record: { id: 'user1' } });
   let m;
   if (p === '/api/collections/bf_items/records' && req.method === 'GET') {
     const since = ((url.searchParams.get('filter') || '').match(/updated >= "([^"]+)"/) || [])[1] || '';

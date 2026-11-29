@@ -141,7 +141,8 @@ async function api(path, opts = {}) {
   let body = null;
   try { body = await res.json(); } catch (e) { /* leer */ }
   if (!res.ok) {
-    const err = new Error((body && body.message) || ('HTTP ' + res.status));
+    const details = body && body.data && typeof body.data === 'object' ? Object.keys(body.data).map(k => k + ': ' + ((body.data[k] || {}).message || '')).join(', ') : '';
+    const err = new Error(((body && body.message) || ('HTTP ' + res.status)) + (details ? ' (' + details + ')' : ''));
     err.status = res.status;
     throw err;
   }
@@ -179,7 +180,8 @@ async function upsertRemote(key, kind, data, deleted) {
     await api('/api/collections/zj_items/records/' + id, { method: 'PATCH', json: body });
   } catch (e) {
     if (e.status !== 404) throw e;
-    await api('/api/collections/zj_items/records', { method: 'POST', json: Object.assign({ id }, body) });
+    try { await api('/api/collections/zj_items/records', { method: 'POST', json: Object.assign({ id }, body) }); }
+    catch (e2) { e2.message = key + ': ' + e2.message; throw e2; }
   }
   return body.ts;
 }
@@ -217,6 +219,13 @@ async function syncFiles() {
 }
 
 // ---------- Ein Abgleich ----------
+// Anmeldung prüfen und verlängern (PocketBase-Tokens laufen standardmäßig nach 7 Tagen ab).
+// Abgelaufen → 401 → „Anmeldung abgelaufen – bitte neu anmelden“ statt „Failed to create record“.
+async function ensureAuth() {
+  const res = await api('/api/collections/users/auth-refresh', { method: 'POST' });
+  if (res && res.token && res.token !== syncCfg.token) { syncCfg.token = res.token; await saveSyncCfg(); }
+}
+
 async function runSync(manual) {
   if (!syncActive()) { setSyncState(syncCfg && syncCfg.url ? 'off' : 'off'); return false; }
   if (syncRunning) { syncAgain = true; return false; }
@@ -225,6 +234,7 @@ async function runSync(manual) {
   let changedLocal = false;
   try {
     flushSave();
+    await ensureAuth();
     // 1) Ziehen und zusammenführen
     const remote = await pullRemote();
     const local = localSyncItems();

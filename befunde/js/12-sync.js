@@ -160,7 +160,8 @@ async function api(path, opts = {}) {
   let out = null;
   try { out = await res.json(); } catch (e) { /* leer */ }
   if (!res.ok) {
-    const err = new Error((out && out.message) || ('HTTP ' + res.status));
+    const details = out && out.data && typeof out.data === 'object' ? Object.keys(out.data).map(k => k + ': ' + ((out.data[k] || {}).message || '')).join(', ') : '';
+    const err = new Error(((out && out.message) || ('HTTP ' + res.status)) + (details ? ' (' + details + ')' : ''));
     err.status = res.status;
     throw err;
   }
@@ -197,7 +198,8 @@ async function upsertRemote(key, kind, data, deleted) {
     await api(`/api/collections/${SYNC_ITEMS}/records/` + id, { method: 'PATCH', json: body });
   } catch (e) {
     if (e.status !== 404) throw e;
-    await api(`/api/collections/${SYNC_ITEMS}/records`, { method: 'POST', json: Object.assign({ id }, body) });
+    try { await api(`/api/collections/${SYNC_ITEMS}/records`, { method: 'POST', json: Object.assign({ id }, body) }); }
+    catch (e2) { e2.message = key + ': ' + e2.message; throw e2; }
   }
   return body.ts;
 }
@@ -229,6 +231,13 @@ async function syncFiles() {
 }
 
 // ---------- Ein Abgleich ----------
+// Anmeldung prüfen und verlängern (PocketBase-Tokens laufen standardmäßig nach 7 Tagen ab).
+// Abgelaufen → 401 → „Anmeldung abgelaufen – bitte neu anmelden“ statt „Failed to create record“.
+async function ensureAuth() {
+  const res = await api('/api/collections/users/auth-refresh', { method: 'POST' });
+  if (res && res.token && res.token !== syncCfg.token) { syncCfg.token = res.token; await saveSyncCfg(); }
+}
+
 async function runSync(manual) {
   if (!syncActive()) { setSyncState('off'); return false; }
   if (syncRunning) { syncAgain = true; return false; }
@@ -238,6 +247,7 @@ async function runSync(manual) {
   const changedKeys = new Set();
   try {
     flushSave();
+    await ensureAuth();
     // 1) Ziehen und zusammenführen
     const remote = await pullRemote();
     const local = localSyncItems();
