@@ -277,8 +277,9 @@ async function removeOwnSignature() {
 }
 
 // ---------- Backup ----------
-async function exportBackup() {
-  const name = 'zettel-job-backup-' + todayISO() + '.json';
+// Backup-Inhalt (auch fürs Gesamt-Backup der Service-App-Startseite: window.serviceBackupExport)
+async function buildBackupData() {
+  flushSave();
   // Dateianhänge der Aufträge als Data-URL mitsichern
   const files = {};
   for (const j of appData.jobs) {
@@ -289,9 +290,32 @@ async function exportBackup() {
       } catch (e) { console.warn('Datei nicht gesichert', f.name, e); }
     }
   }
-  downloadFile(name, JSON.stringify(Object.assign({}, appData, { files }), null, 2), 'application/json');
+  return Object.assign({}, appData, { files });
+}
+
+async function exportBackup() {
+  const data = await buildBackupData();
+  downloadFile('zettel-job-backup-' + todayISO() + '.json', JSON.stringify(data, null, 2), 'application/json');
   showToast('Backup gespeichert');
 }
+
+// Backup einspielen: mode 'merge' | 'replace' → Statistik (merge) bzw. null (replace)
+async function applyBackupData(data, mode) {
+  data = JSON.parse(JSON.stringify(data));
+  const files = data.files || {};
+  delete data.files;
+  let stats = null;
+  if (mode === 'merge') stats = mergeBackupData(appData, normalizeData(data));
+  else appData = normalizeData(data);
+  for (const id of Object.keys(files)) { // Dateianhänge zurückschreiben
+    try { await saveFile(id, await (await fetch(files[id])).blob()); } catch (e) { console.warn('Datei nicht wiederhergestellt', id, e); }
+  }
+  if (mode === 'replace') await resetSyncTracking(); // mit dem Server zusammenführen statt dort zu löschen
+  await saveData(true);
+  return stats;
+}
+window.serviceBackupExport = buildBackupData;
+window.serviceBackupImport = applyBackupData;
 
 // Auswahl beim Backup laden: 'merge' (vorhandene behalten) | 'replace' | null (abbrechen)
 function chooseImportMode(info) {
@@ -340,20 +364,11 @@ function importBackup(input) {
     let data;
     try { data = JSON.parse(reader.result); }
     catch { showToast('Datei ist kein gültiges Backup'); return; }
+    if (data && data.type === 'service-app-backup') data = data.zettel; // Gesamt-Backup: Teil Stundennachweis
     if (!data || !Array.isArray(data.sheets)) { showToast('Datei ist kein Stundennachweis-Backup'); return; }
     const mode = await chooseImportMode(`Backup mit ${data.sheets.length} Zettel(n), ${(data.jobs || []).length} Auftrag/Aufträgen. Wie soll es geladen werden?`);
     if (!mode) return;
-    const files = data.files || {};
-    delete data.files;
-    let stats = null;
-    if (mode === 'merge') stats = mergeBackupData(appData, normalizeData(data));
-    else appData = normalizeData(data);
-    // Dateianhänge zurückschreiben
-    for (const id of Object.keys(files)) {
-      try { await saveFile(id, await (await fetch(files[id])).blob()); } catch (e) { console.warn('Datei nicht wiederhergestellt', id, e); }
-    }
-    if (mode === 'replace') await resetSyncTracking(); // mit dem Server zusammenführen statt dort zu löschen
-    await saveData(true);
+    const stats = await applyBackupData(data, mode);
     applyTheme();
     applyRole();
     renderSettings();

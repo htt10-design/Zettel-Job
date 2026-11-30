@@ -229,13 +229,19 @@ function flushSave() {
 // ---------- Start ----------
 async function initApp() {
   appData = await loadData();
+  // Unsichtbar eingebettet (Gesamt-Backup der Startseite): nur Daten + Abgleich-Stand laden, keine Oberfläche
+  if (new URLSearchParams(location.search).has('embed')) { await loadSyncState(); window.__serviceReady = true; return; }
   const switched = applySharedIdentity(); // Auswahl von der Service-App-Startseite
   applyTheme();
   applyRole();
   renderDemoBanner();
   requestPersistentStorage();
   initSync();
-  if (location.hash === '#urlaub' && appData.role) showView(appData.role === 'office' ? 'plan' : 'hours'); // Direktlink von der Startseite
+  const hash = location.hash;
+  if (hash) history.replaceState(null, '', location.pathname + location.search); // Direktlink nur einmal ausführen
+  if (hash === '#urlaub' && appData.role) showView(appData.role === 'office' ? 'plan' : 'hours'); // Direktlink von der Startseite
+  else if (hash === '#auftraege' && appData.role) showView('jobs');
+  else if (hash === '#auftrag-neu' && appData.role) { showView('jobs'); createJob(); }
   else if (appData.role === 'office') showView('jobs'); else renderSheetList();
   updateLeaveBadge();
   if (!appData.role) openRoleChooser();

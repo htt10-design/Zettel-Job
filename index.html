@@ -35,11 +35,22 @@
     </button>
 
     <section class="tiles">
+      <div class="tile-wrap">
+        <a class="tile" id="tile-jobs" href="zettel/#auftraege">
+          <span class="tile-icon"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 13h18"/></svg></span>
+          <span class="tile-body">
+            <b>Aufträge</b>
+            <small>Übersicht, anlegen, zuteilen, Einsatzplan</small>
+            <span class="tile-stats" id="stats-jobs"></span>
+          </span>
+        </a>
+        <a class="tile-add" href="zettel/#auftrag-neu" aria-label="Neuen Auftrag anlegen" title="Neuen Auftrag anlegen"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></a>
+      </div>
       <a class="tile" id="tile-zettel" href="zettel/">
         <span class="tile-icon"><svg viewBox="0 0 24 24"><path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/></svg></span>
         <span class="tile-body">
           <b>Stundennachweis</b>
-          <small>Montage- &amp; Werkstattzettel, Stunden, Aufträge, Einsatzplan</small>
+          <small>Montage- &amp; Werkstattzettel, Stunden, Urlaub</small>
           <span class="tile-stats" id="stats-zettel"></span>
         </span>
         <svg class="tile-go" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
@@ -76,6 +87,17 @@
       </div>
     </section>
 
+    <section class="card backup-card">
+      <h2 class="card-title">Datensicherung</h2>
+      <p class="muted small">Ein Backup für alles: Stundennachweis und Befunde inklusive Anhängen und Fotos.</p>
+      <div class="backup-btns">
+        <button type="button" class="btn primary" onclick="exportAllBackup()">Gesamt-Backup speichern</button>
+        <button type="button" class="btn soft" onclick="document.getElementById('backup-file').click()">Backup laden</button>
+        <input type="file" id="backup-file" accept="application/json,.json" hidden onchange="importAllBackup(this)">
+      </div>
+      <p class="muted small" id="backup-status"></p>
+    </section>
+
     <p class="foot muted">Alle Daten bleiben auf diesem Gerät. Abgleich mit dem Server: in den Einstellungen des jeweiligen Bereichs.</p>
   </main>
 
@@ -89,6 +111,19 @@
       </div>
       <div id="who-body"></div>
       <div class="sheet-actions"><button type="button" class="btn ghost" onclick="closeWho()">Abbrechen</button></div>
+    </div>
+  </div>
+
+  <!-- Backup laden: Zusammenführen oder Ersetzen -->
+  <div class="sheet-backdrop" id="import-sheet" onclick="if(event.target===this)closeImport(null)">
+    <div class="sheet" role="dialog" aria-labelledby="import-title">
+      <h2 id="import-title">Backup laden</h2>
+      <p class="muted small" id="import-info"></p>
+      <div class="pick">
+        <button type="button" class="pick-btn current" onclick="closeImport('merge')"><span><b>Zusammenführen</b><small class="muted">Vorhandene Daten bleiben, aus dem Backup kommt dazu, was fehlt. Gibt es denselben Eintrag doppelt, gilt der neuere Stand.</small></span></button>
+        <button type="button" class="pick-btn" onclick="closeImport('replace')"><span><b>Ersetzen</b><small class="muted">Alle Daten auf diesem Gerät werden durch das Backup ersetzt.</small></span></button>
+      </div>
+      <div class="sheet-actions"><button type="button" class="btn ghost" onclick="closeImport(null)">Abbrechen</button></div>
     </div>
   </div>
 

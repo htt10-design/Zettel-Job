@@ -121,3 +121,20 @@ a.tile:hover { box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow); }
 .btn.ghost { background: transparent; color: var(--muted); }
 .btn.block { width: 100%; }
 .sheet-actions { display: flex; justify-content: flex-end; margin-top: 6px; }
+/* Aufträge-Kachel mit „+ Neu“ */
+.tile-wrap { position: relative; min-width: 0; }
+.tile-wrap .tile { height: 100%; padding-right: 64px; }
+#tile-jobs .tile-icon { background: #12946b; }
+[data-theme="dark"] #tile-jobs .tile-icon { background: #3cc79a; }
+.tile-add { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); width: 42px; height: 42px; border-radius: 50%;
+  display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-strong); }
+.tile-add:hover { background: var(--accent); color: #fff; }
+/* Datensicherung */
+.backup-card { margin-top: 18px; padding-bottom: 12px; }
+.backup-card .small { margin: 0 0 10px; }
+.backup-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn.soft { background: var(--accent-soft); color: var(--accent-strong); }
+#backup-status:empty { display: none; }
+#backup-status { margin: 10px 0 0; }
+.pick-btn span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pick-btn small { white-space: normal; font-size: 12.5px; }

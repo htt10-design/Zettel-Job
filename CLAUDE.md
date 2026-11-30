@@ -6,7 +6,7 @@ Live: https://htt10-design.github.io/Zettel-Job/ (Repo heißt weiter Zettel-Job;
 `./?app=zettel-job`, damit installierte Zettel-Job-Apps zur Service-App werden).
 
 ```
-index.html, start.css, start.js   Startseite: Kacheln je Bereich, „Zu erledigen“, „In Planung“ (Ersatzteile, Handbücher)
+index.html, start.css, start.js   Startseite: Kacheln (Aufträge mit „+“ → zettel/#auftrag-neu, Übersicht → zettel/#auftraege; Stundennachweis; Befunde), „Zu erledigen“, „In Planung“, Datensicherung (Gesamt-Backup)
 manifest.json, icons/             EIN Manifest/Icon für alles (Shortcuts zu den Bereichen)
 404.html                          GitHub Pages: unbekannte/alte Adressen (z.B. vor dem Umbau, Kleinschreibung zettel-job) → passende Stelle der App
 sw.js                             EIN Service Worker für alles (Scope = Wurzel); löscht nur eigene Caches
@@ -26,6 +26,10 @@ tools/                            Tests (start-test, smoke-test, sync-test; tool
   Stundennachweis `applySharedIdentity` (10-jobs, wie `loginAs` inkl. `switchTechnician`/Profilwechsel; `loginAs` meldet per
   `publishIdentity` zurück), Befunde setzt bei Monteur `settings.name` (Prüfer). Die Startseite rechnet bis dahin mit
   `applyIdentityInMemory` (nur im Speicher). Monteurliste = angelegte Monteure + Namen aus Zetteln/Aufträgen.
+- **Gesamt-Backup** (Startseite `exportAllBackup`/`importAllBackup`): Datei `{ type: 'service-app-backup', zettel, befunde }`. Die Bereiche
+  werden unsichtbar als iframe `?embed=1` geladen (initApp lädt dann nur Daten + Abgleich-Stand, setzt `__serviceReady`) und liefern
+  `window.serviceBackupExport()` / `serviceBackupImport(data, 'merge'|'replace')` (zettel 08-settings, befunde 10-settings) – gleiche Regeln
+  wie beim Backup im Bereich. Die Bereiche laden auch das Gesamt-Backup (jeweils ihren Teil).
 - Neuer Bereich = neuer Ordner + Kachel in index.html + Dateien in `sw.js` `APP_SHELL_FILES` + `register('../sw.js')` + `#btn-home`.
 - Druck: `@page { margin: 0 }` (so druckt Chrome keine Kopf-/Fußzeilen mit Adresse/Datum); Ränder über `printFrame(html)`
   (Tabelle mit thead/tfoot-Abstand, wiederholt sich je Seite) in zettel/06-print `printHtml` und befunde `printSheets`/`printReport`.
@@ -76,7 +80,7 @@ zettel/icons/       Icon des Bereichs (Favicon/Kachel); Manifest + Service Worke
 | 07-hours | Stundenübersicht (Monat/KW/Jahr), Überstundenkonto, freie Tage / Urlaub / Krank / Feiertag / Korrektur |
 | 08-settings | Name, Standort, Kennzeichen, Sollzeiten, Startsaldo, Zeitarten, eigene Unterschrift, Backup (Laden mit Auswahl `chooseImportMode`: Zusammenführen `mergeBackupData` = fehlende Einträge dazu, gleiche ID nur ersetzen, wenn Backup nachweislich neuer (`updatedAt`), Geräte-Einstellungen bleiben, fehlende Kostenstellen/Zeitarten ergänzt – oder Ersetzen) |
 | 09-orders | „Auftrag zusammenstellen“ (nur auf Befehl): alle Montagezettel einer Auftragsnummer → Übersicht, Auslöse-Summen, gemeinsamer Druck, Unterschriften in `appData.orders`; Ordner je Auftragsnummer |
-| 10-jobs | Rollen (Anmeldung Servicetechniker / Sachbearbeiter, `appData.role`), Aufträge vom Büro (`appData.jobs`: Auftragsnr., Kunde, Schiff, Motoren, Beschreibung, Dateien), Zettel aus Auftrag, Büro-Ansicht aller Zettel |
+| 10-jobs | Rollen (Anmeldung Servicetechniker / Sachbearbeiter, `appData.role`), Aufträge (anlegen/bearbeiten: Büro immer, Monteur über „Auftrag bearbeiten“ `jobEditing`/`setJobEditing`, `canEditJobs`; vom Monteur angelegt → ihm zugeteilt) (`appData.jobs`: Auftragsnr., Kunde, Schiff, Motoren, Beschreibung, Dateien), Zettel aus Auftrag, Büro-Ansicht aller Zettel |
 | 11-home | Startseite Techniker: Wochenleiste (Stunden/Status je Tag, blättern), gewählter Tag mit Zetteln und „Neuer Zettel“, „Zu erledigen“ (fehlende Tage, fehlende Unterschriften, zugeteilte Aufträge), Wochenfortschritt; alte Liste aufklappbar |
 | 12-plan | Einsatzplanung: Wochentafel Monteure × Tage (Büro: einplanen/entfernen, Konflikte, „Noch nicht eingeplant“, Druck), Monteur: „Meine nächsten Einsätze“ + Team-Tafel |
 | 13-demo | Demo-Modus: echte Daten unter `appDataBeforeDemo` sichern, Beispieldaten relativ zu heute (`buildDemoData`), Beenden stellt alles wieder her; gelbes Demo-Banner |

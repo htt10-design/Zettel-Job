@@ -225,6 +225,20 @@ function renderStart(zj, bf) {
   }
   document.getElementById('stats-zettel').innerHTML = zStats.join('');
 
+  // Aufträge
+  const jStats = [];
+  if (zj) {
+    const open = zj.jobs.filter(j => j.status !== 'erledigt');
+    jStats.push(chip(open.length + ' offen'));
+    if (zj.role !== 'office' && zj.settings.name) {
+      const mine = open.filter(j => (j.assigned || []).some(n => nameEq(n, zj.settings.name))).length;
+      if (mine) jStats.push(chip(mine + ' für dich', 'acc'));
+    }
+    const done = zj.jobs.length - open.length;
+    if (done) jStats.push(chip(done + ' erledigt', 'dim'));
+  } else jStats.push(chip('Noch keine Aufträge', 'dim'));
+  document.getElementById('stats-jobs').innerHTML = jStats.join('');
+
   const bStats = [];
   if (bf && Array.isArray(bf.orders)) {
     const orders = bf.orders.filter(o => !o.demo);
@@ -242,6 +256,102 @@ function renderStart(zj, bf) {
 
   document.getElementById('todo-card').hidden = !todos.length;
   document.getElementById('todo-list').innerHTML = todos.join('');
+}
+
+// ---------- Gesamt-Backup (Stundennachweis + Befunde in einer Datei) ----------
+// Die Bereiche werden unsichtbar geladen (?embed=1) und stellen serviceBackupExport/-Import bereit –
+// so gelten dieselben Regeln wie beim Backup im Bereich (Anhänge/Fotos, Zusammenführen, Abgleich).
+function loadAreaFrame(path) {
+  return new Promise((resolve, reject) => {
+    const f = document.createElement('iframe');
+    f.style.cssText = 'position:absolute;width:1px;height:1px;border:0;left:-9999px;top:0;';
+    f.src = path + '?embed=1';
+    document.body.appendChild(f);
+    const start = Date.now();
+    const tick = () => {
+      try { if (f.contentWindow && f.contentWindow.__serviceReady) return resolve(f); } catch (e) { /* lädt noch */ }
+      if (Date.now() - start > 20000) { f.remove(); return reject(new Error('Bereich ' + path + ' lädt nicht')); }
+      setTimeout(tick, 100);
+    };
+    tick();
+  });
+}
+
+async function dbExists(name) {
+  try { return !indexedDB.databases || (await indexedDB.databases()).some(d => d.name === name); } catch (e) { return true; }
+}
+
+function setBackupStatus(text) { const el = document.getElementById('backup-status'); if (el) el.textContent = text || ''; }
+
+async function exportAllBackup() {
+  setBackupStatus('Backup wird erstellt …');
+  const frames = [];
+  try {
+    const out = { type: 'service-app-backup', version: 1, at: new Date().toISOString() };
+    if (await dbExists('zettel-job')) { const f = await loadAreaFrame('zettel/'); frames.push(f); out.zettel = await f.contentWindow.serviceBackupExport(); }
+    if (await dbExists('befunde')) { const f = await loadAreaFrame('befunde/'); frames.push(f); out.befunde = await f.contentWindow.serviceBackupExport(); }
+    if (!out.zettel && !out.befunde) { setBackupStatus('Noch keine Daten auf diesem Gerät.'); return; }
+    const blob = new Blob([JSON.stringify(out)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'Service-App-Backup-' + todayISO() + '.json';
+    document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    setBackupStatus(`Gespeichert: ${out.zettel ? out.zettel.sheets.length + ' Zettel, ' + (out.zettel.jobs || []).length + ' Aufträge' : 'kein Stundennachweis'} · ${out.befunde ? (out.befunde.appData.orders || []).length + ' Befund-Aufträge' : 'keine Befunde'}`);
+  } catch (e) {
+    console.warn(e);
+    setBackupStatus('Backup fehlgeschlagen: ' + e.message);
+  } finally { frames.forEach(f => f.remove()); }
+}
+
+let importResolve = null;
+function askImportMode(info) {
+  document.getElementById('import-info').textContent = info;
+  document.getElementById('import-sheet').classList.add('open');
+  return new Promise(r => { importResolve = r; });
+}
+function closeImport(mode) {
+  document.getElementById('import-sheet').classList.remove('open');
+  if (importResolve) { importResolve(mode); importResolve = null; }
+}
+
+async function importAllBackup(input) {
+  const file = input.files && input.files[0];
+  input.value = '';
+  if (!file) return;
+  let data;
+  try { data = JSON.parse(await file.text()); } catch (e) { setBackupStatus('Datei ist kein gültiges Backup.'); return; }
+  // Gesamt-Backup oder einzelnes Backup eines Bereichs
+  let zettel = null, befunde = null;
+  if (data && data.type === 'service-app-backup') { zettel = data.zettel || null; befunde = data.befunde || null; }
+  else if (data && Array.isArray(data.sheets)) zettel = data;
+  else if (data && data.type === 'befunde-backup') befunde = data;
+  if (!zettel && !befunde) { setBackupStatus('Unbekanntes Dateiformat.'); return; }
+  const parts = [zettel ? zettel.sheets.length + ' Zettel, ' + (zettel.jobs || []).length + ' Aufträge' : '', befunde ? (befunde.appData.orders || []).length + ' Befund-Aufträge' : ''].filter(Boolean).join(' · ');
+  const mode = await askImportMode('Backup' + (data.at ? ' vom ' + new Date(data.at).toLocaleString('de-DE') : '') + ': ' + parts + '. Wie soll es geladen werden?');
+  if (!mode) return;
+  setBackupStatus('Backup wird geladen …');
+  const frames = [];
+  const res = [];
+  try {
+    if (zettel) {
+      const f = await loadAreaFrame('zettel/'); frames.push(f);
+      const st = await f.contentWindow.serviceBackupImport(zettel, mode);
+      res.push('Stundennachweis ' + (st ? `${st.added} neu, ${st.updated} aktualisiert` : 'ersetzt'));
+    }
+    if (befunde) {
+      const f = await loadAreaFrame('befunde/'); frames.push(f);
+      const st = await f.contentWindow.serviceBackupImport(befunde, mode);
+      res.push('Befunde ' + (st ? `${st.added} neu, ${st.updated} ergänzt` : 'ersetzt'));
+    }
+    setBackupStatus('Geladen: ' + res.join(' · '));
+  } catch (e) {
+    console.warn(e);
+    setBackupStatus('Laden fehlgeschlagen: ' + e.message + (res.length ? ' (bereits geladen: ' + res.join(', ') + ')' : ''));
+  } finally {
+    frames.forEach(f => f.remove());
+    initStart();
+  }
 }
 
 async function initStart() {
@@ -275,4 +385,4 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 // Beim Zurückkommen aus einem Bereich (bfcache) neu einlesen
 window.addEventListener('pageshow', e => { if (e.persisted) initStart(); });
-Object.assign(window, { installApp, openWho, closeWho, setWhoRole, pickWho });
+Object.assign(window, { installApp, openWho, closeWho, setWhoRole, pickWho, exportAllBackup, importAllBackup, closeImport });

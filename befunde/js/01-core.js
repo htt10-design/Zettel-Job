@@ -152,6 +152,8 @@ function flushSave() {
 // ---------- Start ----------
 async function initApp() {
   appData = await loadData();
+  // Unsichtbar eingebettet (Gesamt-Backup der Startseite): nur Daten + Abgleich-Stand laden, keine Oberfläche
+  if (new URLSearchParams(location.search).has('embed')) { await loadSyncState(); window.__serviceReady = true; return; }
   applySharedIdentity();
   applyTheme();
   requestPersistentStorage();

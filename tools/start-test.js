@@ -40,7 +40,7 @@ const server = http.createServer((req, res) => {
       document.getElementById('todo-card').hidden,
       (await indexedDB.databases()).map(d => d.name).join(',')
     ].join('|'));
-    if (first !== '2|Noch nicht benutzt|true|') errors.push(`${label}: Erststart ${first}`);
+    if (first !== '3|Noch nicht benutzt|true|') errors.push(`${label}: Erststart ${first}`);
 
     // 1b) Wer arbeitet? → Monteur per Name auswählen (vor dem ersten Öffnen des Stundennachweises)
     await page.click('#who');
@@ -101,9 +101,9 @@ const server = http.createServer((req, res) => {
     await page.click('#btn-home'); await page.waitForURL(base + '/'); await page.waitForTimeout(400);
     await page.click('#who');
     await page.click('#who-seg [data-role="tech"]');
-    const listed = await page.evaluate(() => Array.from(document.querySelectorAll('.pick-btn b')).map(b => b.textContent).join(','));
+    const listed = await page.evaluate(() => Array.from(document.querySelectorAll('#who-body .pick-btn b')).map(b => b.textContent).join(','));
     if (listed !== 'Henrik Test') errors.push(`${label}: Monteurliste ${listed}`);
-    await page.click('.pick-btn');
+    await page.click('#who-body .pick-btn');
     await page.waitForTimeout(300);
     const back = await page.evaluate(() => document.getElementById('who-name').textContent + '|' + document.getElementById('stats-zettel').textContent.includes('Woche 8,00 h'));
     if (back !== 'Henrik Test|true') errors.push(`${label}: zurück zum Monteur ${back}`);
@@ -117,7 +117,50 @@ const server = http.createServer((req, res) => {
     if (!(await page.$('#btn-home'))) errors.push(`${label}: Befunde ohne Startseiten-Knopf`);
     const pruefer = await page.evaluate(() => appData.settings.name);
     if (pruefer !== 'Henrik Test') errors.push(`${label}: Prüfer in Befunde ${pruefer}`);
+
+    // Aufträge-Kachel: „+“ legt als Monteur einen Auftrag an (ihm zugeteilt, gleich bearbeitbar)
+    await page.goto(base + '/');
+    await page.waitForTimeout(400);
+    const jobsStat = await page.evaluate(() => document.getElementById('stats-jobs').textContent.replace(/\s+/g, ' ').trim());
+    if (!jobsStat.includes('1 offen') || !jobsStat.includes('1 für dich')) errors.push(`${label}: Aufträge-Kachel ${jobsStat}`);
+    await page.click('.tile-add');
+    await page.waitForURL(/\/zettel\//);
+    await page.waitForTimeout(700);
+    const newJob = await page.evaluate(() => { const j = appData.jobs[appData.jobs.length - 1]; return [currentView, j.assigned.join(','), !!document.querySelector('#job-body [data-bind="orderNo"]'), location.hash].join('|'); });
+    if (newJob !== 'job|Henrik Test|true|') errors.push(`${label}: Auftrag anlegen als Monteur ${newJob}`);
+    await page.fill('#job-body [data-bind="orderNo"]', 'SR26/000333');
+    await page.locator('#job-body [data-bind="orderNo"]').dispatchEvent('change');
+    await page.evaluate(() => setJobEditing(false));
+    const viewMode = await page.evaluate(() => !!document.querySelector('#job-body .job-edit-btn') && !document.querySelector('#job-body [data-bind="orderNo"]'));
+    if (!viewMode) errors.push(`${label}: Auftrag nach „Fertig“ nicht in Ansicht`);
+    await page.evaluate(() => saveData(true));
+
+    // Gesamt-Backup: speichern …
+    await page.goto(base + '/'); await page.waitForTimeout(400);
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('text=Gesamt-Backup speichern')]);
+    const file = path.join(OUT, `${label}-gesamt-backup.json`);
+    await dl.saveAs(file);
+    const bk = JSON.parse(fs.readFileSync(file, 'utf8'));
+    const bkInfo = [bk.type, bk.zettel && bk.zettel.jobs.length, bk.befunde && bk.befunde.appData.orders.length].join('|');
+    if (bkInfo !== 'service-app-backup|2|1' && bkInfo !== 'service-app-backup|2|2') errors.push(`${label}: Gesamt-Backup Inhalt ${bkInfo}`);
     await ctx.close();
+
+    // … und auf einem frischen Gerät laden (Ersetzen)
+    const ctx2 = await browser.newContext(opts);
+    const p2 = await ctx2.newPage();
+    p2.on('pageerror', e => errors.push(`${label} (neu): ${e.message}`));
+    await p2.goto(base + '/'); await p2.waitForTimeout(400);
+    await p2.setInputFiles('#backup-file', file);
+    await p2.waitForSelector('#import-sheet.open');
+    await p2.screenshot({ path: path.join(OUT, `${label}-backup-laden.png`) });
+    await p2.click('#import-sheet .pick-btn >> nth=1');
+    await p2.waitForFunction(() => /^Geladen/.test(document.getElementById('backup-status').textContent), null, { timeout: 30000 }).catch(() => {});
+    const status = await p2.evaluate(() => document.getElementById('backup-status').textContent);
+    if (!/^Geladen: Stundennachweis ersetzt · Befunde ersetzt/.test(status)) errors.push(`${label}: Backup laden ${status}`);
+    await p2.goto(base + '/zettel/index.html'); await p2.waitForTimeout(700);
+    const restored = await p2.evaluate(() => [appData.jobs.some(j => j.orderNo === 'SR26/000333'), appData.sheets.some(s => s.id === 'st1')].join('|'));
+    if (restored !== 'true|true') errors.push(`${label}: nach Backup ${restored}`);
+    await ctx2.close();
   }
   await browser.close();
   server.close();

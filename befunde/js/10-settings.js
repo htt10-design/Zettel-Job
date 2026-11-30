@@ -129,12 +129,32 @@ function downloadJson(obj, name) {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 
-async function exportBackup() {
+// Sicherungs-Inhalt (auch fürs Gesamt-Backup der Startseite: window.serviceBackupExport)
+async function buildBackupData() {
   flushSave();
-  showToast('Sicherung wird erstellt …');
   const files = await filesFor(collectPhotoIds(appData.orders));
-  downloadJson({ type: 'befunde-backup', version: 1, at: new Date().toISOString(), appData, files }, 'Befunde-Sicherung-' + todayISO() + '.json');
+  return { type: 'befunde-backup', version: 1, at: new Date().toISOString(), appData, files };
 }
+
+async function exportBackup() {
+  showToast('Sicherung wird erstellt …');
+  downloadJson(await buildBackupData(), 'Befunde-Sicherung-' + todayISO() + '.json');
+}
+
+// Sicherung einspielen: mode 'merge' | 'replace' → Statistik (merge) bzw. null (replace)
+async function applyBackupData(data, mode) {
+  for (const id of Object.keys(data.files || {})) await saveFile(id, await dataUrlToBlob(data.files[id]));
+  let stats = null;
+  if (mode === 'merge') stats = mergeBackupOrders(normalizeData(JSON.parse(JSON.stringify(data.appData))));
+  else {
+    appData = normalizeData(JSON.parse(JSON.stringify(data.appData)));
+    await resetSyncTracking(); // mit dem Server zusammenführen statt dort zu löschen
+  }
+  await saveData(true);
+  return stats;
+}
+window.serviceBackupExport = buildBackupData;
+window.serviceBackupImport = applyBackupData;
 
 async function exportOrder() {
   const order = getActiveOrder();
@@ -189,6 +209,10 @@ async function onImportInput(ev) {
   if (!f) return;
   let data;
   try { data = JSON.parse(await f.text()); } catch (e) { showToast('Datei ist keine gültige Sicherung'); return; }
+  if (data && data.type === 'service-app-backup') { // Gesamt-Backup: Teil Befunde
+    if (!data.befunde) { showToast('Im Gesamt-Backup sind keine Befunde enthalten'); return; }
+    data = data.befunde;
+  }
   const writeFiles = async files => { for (const id of Object.keys(files || {})) await saveFile(id, await dataUrlToBlob(files[id])); };
   if (data.type === 'befunde-order' && data.order) {
     const o = normalizeOrder(data.order);
@@ -207,14 +231,7 @@ async function onImportInput(ev) {
   if (data.type === 'befunde-backup' && data.appData) {
     const mode = await chooseImportMode('Sicherung vom ' + new Date(data.at).toLocaleString('de-DE') + ' mit ' + ((data.appData.orders || []).length) + ' Auftrag/Aufträgen. Wie soll sie geladen werden?');
     if (!mode) return;
-    await writeFiles(data.files);
-    let stats = null;
-    if (mode === 'merge') stats = mergeBackupOrders(normalizeData(data.appData));
-    else {
-      appData = normalizeData(data.appData);
-      await resetSyncTracking(); // mit dem Server zusammenführen statt dort zu löschen
-    }
-    saveData(true);
+    const stats = await applyBackupData(data, mode);
     applyTheme();
     showView('orders');
     showToast(stats ? `Zusammengeführt: ${stats.added} Aufträge neu, ${stats.updated} ergänzt/aktualisiert, ${stats.kept} unverändert` : 'Sicherung geladen (ersetzt)');

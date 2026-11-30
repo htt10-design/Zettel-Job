@@ -14,12 +14,16 @@
 // =====================================================================
 
 let activeJobId = null;
+let jobEditing = false; // Monteur bearbeitet gerade einen Auftrag (Büro bearbeitet immer)
 let jobFilter = 'offen';
 let workerFilter = '';
 
 const MAX_FILE_MB = 25;
 
 function isOffice() { return appData.role === 'office'; }
+
+// Aufträge anlegen/bearbeiten: Büro und Monteur (Monteur über „Bearbeiten“)
+function canEditJobs() { return !!appData.role; }
 
 // Angemeldeter Name je Rolle
 function currentUserName() {
@@ -499,7 +503,7 @@ function renderJobs() {
 
   document.getElementById('jobs-body').innerHTML = `
     ${office ? officeKpis() : ''}
-    ${office ? `<button class="btn btn-primary block" onclick="createJob()">
+    ${canEditJobs() ? `<button class="btn btn-primary block" onclick="createJob()">
       <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> Neuen Auftrag anlegen</button>` : ''}
     <div class="toolbar">
       <div class="search">
@@ -555,31 +559,40 @@ function createJob() {
   const job = {
     id: uid(),
     createdAt: new Date().toISOString(),
-    createdBy: appData.settings.officeName || '',
+    createdBy: (isOffice() ? appData.settings.officeName : appData.settings.name) || '',
     orderNo: '', customer: '', vessel: '',
     engines: [{}],
     description: '',
     files: [],
     status: 'offen',
     kind: 'montage',
-    assigned: [],
+    assigned: !isOffice() && appData.settings.name ? [appData.settings.name] : [], // Monteur: sich selbst zuteilen
     planFrom: '', planTo: ''
   };
   appData.jobs.push(job);
   saveData(true);
-  openJob(job.id);
+  openJob(job.id, true);
 }
 
-function openJob(id) {
+function openJob(id, edit) {
   activeJobId = id;
+  jobEditing = !!edit && !isOffice();
   showView('job');
+}
+
+// Monteur: Auftrag bearbeiten / fertig
+function setJobEditing(on) {
+  jobEditing = !!on && canEditJobs();
+  flushSave();
+  renderJob();
+  window.scrollTo(0, 0);
 }
 
 // ---------- Detail ----------
 function renderJob() {
   const job = getActiveJob();
   if (!job) { showView('jobs'); return; }
-  const office = isOffice();
+  const office = isOffice() || jobEditing; // Bearbeiten-Ansicht
   setTopbarTitle(job.orderNo ? 'Auftrag ' + job.orderNo : 'Neuer Auftrag');
   const sheets = jobAllSheets(job);
   const montageSheets = sheets.filter(s => s.type === 'montage');
@@ -666,7 +679,7 @@ function renderJob() {
 
       <div class="editor-footer">
         <button type="button" class="btn btn-danger-ghost" onclick="deleteJob('${job.id}')">Auftrag löschen</button>
-        <button type="button" class="btn btn-primary" onclick="showView('jobs')">Fertig</button>
+        <button type="button" class="btn btn-primary" onclick="${isOffice() ? "showView('jobs')" : 'setJobEditing(false)'}">Fertig</button>
       </div>
       <datalist id="dl-job-customers">${Array.from(new Set(appData.sheets.concat(appData.jobs).map(x => x.customer).filter(Boolean))).map(v => `<option value="${escapeHtml(v)}">`).join('')}</datalist>
       <datalist id="dl-job-vessels">${Array.from(new Set(appData.sheets.concat(appData.jobs).map(x => x.vessel).filter(Boolean))).map(v => `<option value="${escapeHtml(v)}">`).join('')}</datalist>
@@ -703,6 +716,8 @@ function renderJob() {
       <button type="button" class="btn btn-primary block" onclick="createSheetFromJob('${job.id}')">
         <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> ${job.kind === 'werkstatt' ? 'Werkstattzeit für diesen Auftrag eintragen' : 'Zettel für diesen Auftrag anlegen'}</button>
       ${normOrderNo(job.orderNo) ? `<button type="button" class="link-btn assign-link" onclick="openAssignSheets('${job.id}')">Schon geschriebene Zettel diesem Auftrag zuordnen</button>` : ''}
+      <button type="button" class="btn btn-soft block job-edit-btn" onclick="setJobEditing(true)">
+        <svg viewBox="0 0 24 24"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-3-3L5 17v3z"/></svg> Auftrag bearbeiten</button>
       ${mySheets.length ? `<div class="card"><h3 class="card-title">Meine Zettel zu diesem Auftrag</h3>${mySheets.map(s => `
         <button class="o-day" onclick="openEditor('${s.id}','job')">
           <span class="h-date">${escapeHtml(shortDayLabel(s))}</span><span class="h-src"></span>
@@ -728,7 +743,7 @@ function handleJobInput(ev) {
   const bind = el.dataset && el.dataset.bind;
   if (!bind) return;
   const job = getActiveJob();
-  if (!job || !isOffice()) return;
+  if (!job || !(isOffice() || jobEditing)) return;
   setPath(job, bind, el.value);
   if (ev.type === 'change' && el.dataset.orderno) {
     const v = formatOrderNo(el.value, todayISO(), true);
@@ -1148,6 +1163,7 @@ window.renderJobsKeepFocus = renderJobsKeepFocus;
 window.setJobFilter = setJobFilter;
 window.createJob = createJob;
 window.openJob = openJob;
+window.setJobEditing = setJobEditing;
 window.setJobStatus = setJobStatus;
 window.jobAddEngine = jobAddEngine;
 window.jobRemoveEngine = jobRemoveEngine;
