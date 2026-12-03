@@ -1123,3 +1123,6 @@ body.role-tech.home-list-hidden #view-sheets .fab { display: none; }
 .switch:checked::after { transform: translateX(18px); }
 .ho-switch { margin-top: 4px; font-size: 14px; }
 .ho-switch small { font-size: 12.5px; }
+/* Sprache des Ausdrucks */
+.lang-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0 10px; }
+.lang-row > span { font-size: 13px; font-weight: 600; color: var(--muted); }

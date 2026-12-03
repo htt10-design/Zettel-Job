@@ -374,6 +374,8 @@ function renderOrder() {
 
     ${handoverCardHtml(o.no, 'order')}
 
+    <div class="card">${printLangSeg(orderLang(o.no), 'setOrderLang')}</div>
+
     <div class="card">
       <h3 class="card-title">Unterschriften für den gesamten Auftrag</h3>
       ${changedAfterSign ? `<p class="warn-text">Achtung: Einzelne Zettel wurden nach der Kunden-Unterschrift geändert.</p>` : ''}
@@ -392,13 +394,24 @@ function renderOrder() {
 }
 
 // ---------- Gemeinsamer Ausdruck ----------
+// Sprache der Zusammenstellung: eigene Wahl, sonst Englisch, wenn alle Montagezettel englisch sind
+function orderLang(no) {
+  const rec = orderRecord(no, false) || {};
+  if (rec.lang) return rec.lang;
+  const m = orderSheets(no);
+  return m.length && m.every(s => s.lang === 'en') ? 'en' : 'de';
+}
+
 function buildOrderPrintHtml(no) {
   const o = orderData(no);
   const rec = orderRecord(o.no, false) || {};
-  const allow = allowanceText(o.allowance);
+  const lang = orderLang(o.no);
+  printLang = lang;
+  const allow = lang === 'en' ? allowanceTextEn(o.allowance) : allowanceText(o.allowance);
   return buildPrintDoc({
-    title: 'Montagezettel – Auftrag ' + o.no,
-    subtitle: o.range + ' · ' + o.items.length + ' Tag' + (o.items.length > 1 ? 'e' : ''),
+    lang,
+    title: pt('Montagezettel') + ' – ' + pt('Auftrag') + ' ' + o.no,
+    subtitle: pDateRange(o.items.map(i => i.day.date)) + ' · ' + o.items.length + ' ' + pt(o.items.length > 1 ? 'Tage' : 'Tag'),
     isMontage: true,
     orderNo: o.no, customer: o.customer, vessel: o.vessel,
     engines: o.engines,
@@ -410,15 +423,32 @@ function buildOrderPrintHtml(no) {
     notes: o.notes,
     signWorker: rec.signWorker,
     signCustomer: rec.signCustomer,
-    summary: allow.length ? `<table class="pr-info"><tr><th>Auslöse</th><td>${escapeHtml(allow.join('   ·   '))}</td></tr></table>` : ''
+    summary: allow.length ? `<table class="pr-info"><tr><th>${pt('Auslöse')}</th><td>${escapeHtml(allow.join('   ·   '))}</td></tr></table>` : ''
   });
 }
 
 function printActiveOrder() {
   if (!activeOrderNo) return;
   const o = orderData(activeOrderNo);
-  printHtml(buildOrderPrintHtml(activeOrderNo), ['Montagezettel', 'Auftrag', o.no, o.vessel || o.customer].filter(Boolean).join('_'));
+  printHtml(buildOrderPrintHtml(activeOrderNo), (orderLang(o.no) === 'en' ? ['Service-Report', 'Order'] : ['Montagezettel', 'Auftrag']).concat([o.no, o.vessel || o.customer]).filter(Boolean).join('_'));
 }
+
+function allowanceTextEn(a) {
+  const parts = [];
+  if (a.away8) parts.push(`≥ 8.25 h away: ${a.away8} day${a.away8 > 1 ? 's' : ''}`);
+  if (a.away24) parts.push(`24 h away: ${a.away24} day${a.away24 > 1 ? 's' : ''}`);
+  if (a.hotel) parts.push(`Hotel: ${a.hotel} night${a.hotel > 1 ? 's' : ''} (breakfast ${a.breakfast}×)`);
+  return parts;
+}
+
+// Sprache des Ausdrucks der Zusammenstellung festlegen
+function setOrderLang(lang) {
+  if (!activeOrderNo) return;
+  orderRecord(activeOrderNo, true).lang = lang === 'en' ? 'en' : 'de';
+  saveData(true);
+  renderOrder();
+}
+window.setOrderLang = setOrderLang;
 
 window.openComposeModal = openComposeModal;
 window.createFolder = createFolder;

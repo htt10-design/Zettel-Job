@@ -76,7 +76,7 @@ zettel/icons/       Icon des Bereichs (Favicon/Kachel); Manifest + Service Worke
 | 03-sheets | Zettel-Liste, Filter/Suche, Neuer Zettel (Montage/Werkstatt), „Nächster Tag“ (`nextDaySheet`), Löschen |
 | 04-editor | Zettel-Editor (data-bind-Pfade + Event-Delegation), Tage, Zeitzeilen, Anfahrt, Abschluss |
 | 05-signature | Unterschriften-Canvas; Kundenunterschrift sperrt den Zettel |
-| 06-print | Druckansicht A4 (`buildPrintHtml`, `printActiveSheet`) |
+| 06-print | Druckansicht A4 (`buildPrintHtml`, `printActiveSheet`); **Drucksprache Deutsch/English** (`printLang`, Übersetzungstabelle `PRINT_EN` über `pt()`, Datum `pDate`/`pDateRange`, Stunden `ph` mit Punkt, Motorbezeichnung `pEngine`, Umschalter `printLangSeg`): `sheet.lang` (Editor `setSheetLang`, übernommen bei „Nächster Tag“, `fillFromOrder`, aus Auftrag), `job.lang` (`setJobLang` stellt vorhandene Montagezettel mit um), Zusammenstellung `orders[nr].lang` (`orderLang`, `setOrderLang`, `allowanceTextEn`). Werkstattzettel immer deutsch |
 | 07-hours | Stundenübersicht (Monat/KW/Jahr), Überstundenkonto, freie Tage / Urlaub / Krank / Feiertag / Korrektur |
 | 08-settings | Name, Standort, Kennzeichen, Sollzeiten, Startsaldo, Zeitarten, eigene Unterschrift, Backup (Laden mit Auswahl `chooseImportMode`: Zusammenführen `mergeBackupData` = fehlende Einträge dazu, gleiche ID nur ersetzen, wenn Backup nachweislich neuer (`updatedAt`), Geräte-Einstellungen bleiben, fehlende Kostenstellen/Zeitarten ergänzt – oder Ersetzen) |
 | 09-orders | „Auftrag zusammenstellen“ (nur auf Befehl): alle Montagezettel einer Auftragsnummer → Übersicht, Auslöse-Summen, gemeinsamer Druck, Unterschriften in `appData.orders`; Ordner je Auftragsnummer |

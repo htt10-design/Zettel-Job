@@ -415,6 +415,7 @@ function assert(cond, msg, errors) { if (!cond) errors.push('ASSERT: ' + msg); }
       const b2 = staffBalance(erik);                       // 0
       openBooking();
       document.getElementById('bk-hours').value = '1,5'; // Auszahlung
+      document.getElementById('bk-date').value = '2026-11-20'; // fest im geprüften Monat (Test unabhängig vom heutigen Datum)
       saveBooking();
       const b3 = staffBalance(erik);                       // −1,5 h
       const rows = document.querySelectorAll('#staff-body .h-day').length;
@@ -869,6 +870,38 @@ function assert(cond, msg, errors) { if (!cond) errors.push('ASSERT: ' + msg); }
       return [calc, pend, s.used, formatDays(s.rest)].join('|');
     });
     assert(xmas === '9 TageUrlaub (Wochenenden und Feiertage zählen nicht; Heiligabend und Silvester halb)|9|9|21', `Heiligabend/Silvester halb ${xmas}`, errors);
+
+    // Ausdruck auf Englisch (Montagezettel, Auftrag → neue Zettel, Zusammenstellung)
+    const english = await page.evaluate(() => {
+      const sh = normalizeSheet({ id: 'en1', type: 'montage', orderNo: 'SR26/000888', customer: 'Nordic Shipping', vessel: 'MV Aurora', worker: appData.settings.name,
+        material: true, materialNote: 'Gaskets', finished: false, engines: [{ name: 'Motor BB', make: 'MTU', number: 'E-1', hours: '1200' }, { name: 'Motor SB', make: 'MTU' }],
+        travelOut: { on: true, duration: '1:30', from: 'Hamburg', to: 'Kiel', vehicle: 'Firmenwagen' },
+        days: [{ id: 'den', date: '2026-12-02', away: '24h', hotel: true, breakfast: true, entries: [{ id: 'x1', from: '07:00', to: '15:30', code: 'AZ', desc: 'Overhaul cylinder heads' }] }] });
+      appData.sheets.push(sh);
+      openEditor('en1');
+      const de = buildPrintHtml(sh);
+      setSheetLang('en');
+      const en = buildPrintHtml(sh);
+      const segOn = document.querySelector('#editor-body .lang-row .on, .lang-row .on').textContent;
+      // Nächster Tag übernimmt Englisch
+      const next = nextDaySheet('en1');
+      const nextLang = getActiveSheet().lang;
+      const ord = buildOrderPrintHtml('SR26/000888');
+      const checks = [
+        de.includes('Montagezettel') && de.includes('Ausgeführte Arbeiten'),
+        en.includes('Service Report') && en.includes('Work performed') && en.includes('Wednesday, 02 Dec 2026'),
+        en.includes('Signature customer') && en.includes('Job completed') && en.includes('Engine PS') && en.includes('Company car'),
+        en.includes('AZ = Working time') && en.includes('Outward journey') && !en.includes('Ausgeführte'),
+        /8\.50 h/.test(en),
+        segOn, nextLang,
+        ord.includes('Service Report – Order SR26/000888') && ord.includes('Allowance') && ord.includes('24 h away')
+      ].join('|');
+      closeEditor();
+      appData.sheets = appData.sheets.filter(x => x.orderNo !== 'SR26/000888');
+      showView('sheets');
+      return checks;
+    });
+    assert(english === 'true|true|true|true|true|English|en|true', `Ausdruck Englisch ${english}`, errors);
 
     // Lange Titel dürfen die Seite nicht verbreitern (Handy zoomt sonst heraus)
     const overflow = await page.evaluate(() => {

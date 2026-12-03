@@ -366,6 +366,7 @@ function renderEditor(keepScroll) {
           ${field('Auftraggeber / Kunde', 'customer', sheet.customer, { placeholder: 'Firma', list: 'dl-customers' })}
           ${field('Schiffsname / Anlage', 'vessel', sheet.vessel, { placeholder: 'z.B. MS Hanna', list: 'dl-vessels', cls: 'span-2' })}
         </div>
+        ${printLangSeg(sheet.lang, 'setSheetLang', office)}
         ${engineSection(sheet)}
         ${jobInfoBox(sheet)}
         ${befundeBox(sheet.orderNo, 'bf-sheet')}
@@ -729,3 +730,14 @@ window.addEngine = addEngine;
 window.removeEngine = removeEngine;
 window.confirmInsertEntry = confirmInsertEntry;
 window.openSheetMenu = openSheetMenu;
+
+// Sprache des Ausdrucks (Montagezettel); ändert nur den Druck, nicht die Zeiten
+function setSheetLang(lang) {
+  const sheet = getActiveSheet();
+  if (!sheet || isOffice()) return;
+  sheet.lang = lang === 'en' ? 'en' : '';
+  touchSheet(sheet);
+  renderEditor(true);
+  showToast(lang === 'en' ? 'Ausdruck auf Englisch' : 'Ausdruck auf Deutsch');
+}
+window.setSheetLang = setSheetLang;

@@ -653,6 +653,8 @@ function renderJob() {
           ${field('bis', 'planTo', job.planTo, { type: 'date', rerender: true })}
         </div>` : ''}
         ${jobSlotsHtml(job)}
+        ${printLangSeg(job.lang, 'setJobLang')}
+        <p class="muted small-text">Englisch z.B. für ausländische Kunden – neue Zettel zu diesem Auftrag werden dann englisch gedruckt.</p>
         ${engineSection(job, 'jobAddEngine', 'jobRemoveEngine')}
       </div>
 
@@ -864,6 +866,7 @@ function createSheetFromJob(id, kind, date) {
   sheet.customer = job.customer || '';
   sheet.vessel = job.vessel || '';
   sheet.engines = copyEngines(job.engines);
+  if (job.lang) sheet.lang = job.lang;
   editorReturn = from;
   saveData(true);
   renderEditor();
@@ -882,6 +885,22 @@ function addWorkshopEntryForJob(job, from) {
   addEntry(di, null, normOrderNo(job.orderNo));
   showToast(`Werkstatt-Zeile für ${normOrderNo(job.orderNo) || 'den Auftrag'} angelegt`);
 }
+
+// Sprache der Zettel zu diesem Auftrag; vorhandene Montagezettel des Auftrags werden mit umgestellt
+function setJobLang(lang) {
+  const job = getActiveJob();
+  if (!job) return;
+  job.lang = lang === 'en' ? 'en' : '';
+  job.updatedAt = new Date().toISOString();
+  let n = 0;
+  if (normOrderNo(job.orderNo)) orderSheets(job.orderNo).forEach(s => {
+    if ((s.lang || '') !== job.lang) { s.lang = job.lang; s.updatedAt = job.updatedAt; n++; }
+  });
+  saveData(true);
+  renderJob();
+  showToast((lang === 'en' ? 'Ausdruck auf Englisch' : 'Ausdruck auf Deutsch') + (n ? ` – ${n} Zettel umgestellt` : ''));
+}
+window.setJobLang = setJobLang;
 
 function setJobKind(k) {
   const job = getActiveJob();
@@ -947,6 +966,7 @@ const isSigned = s => !!(s.signCustomer && s.signCustomer.img);
 function fillSheetFromJob(sheet, job) {
   if (!sheet.customer && job.customer) sheet.customer = job.customer;
   if (!sheet.vessel && job.vessel) sheet.vessel = job.vessel;
+  if (!sheet.lang && job.lang) sheet.lang = job.lang;
   if (!(sheet.engines || []).some(engineHasData) && (job.engines || []).some(engineHasData)) sheet.engines = copyEngines(job.engines);
 }
 
