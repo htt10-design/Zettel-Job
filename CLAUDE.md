@@ -9,7 +9,7 @@ Live: https://htt10-design.github.io/Zettel-Job/ (Repo heißt weiter Zettel-Job;
 index.html, start.css, start.js   Startseite: Kacheln (Aufträge mit „+“ → zettel/#auftrag-neu, Übersicht → zettel/#auftraege; Stundennachweis; Befunde), „Zu erledigen“, „In Planung“, Datensicherung (Gesamt-Backup)
 manifest.json, icons/             EIN Manifest/Icon für alles (Shortcuts zu den Bereichen)
 404.html                          GitHub Pages: unbekannte/alte Adressen (z.B. vor dem Umbau, Kleinschreibung zettel-job) → passende Stelle der App
-sw.js                             EIN Service Worker für alles (Scope = Wurzel); löscht nur eigene Caches
+sw.js                             EIN Service Worker für alles (Scope = Wurzel); löscht nur eigene Caches; holt immer mit `cache: 'no-cache'` (Updates sofort, offline aus dem Cache)
 zettel/                           Bereich Zettel-Job (Doku unten)
 befunde/                          Bereich Befunde (Doku: befunde/CLAUDE.md) – übernommen aus dem Repo htt10-design/befunde
 tools/                            Tests (start-test, smoke-test, sync-test; tools/befunde/ für Befunde), pocketbase/ (Server-Migrationen beider Bereiche)

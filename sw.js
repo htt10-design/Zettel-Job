@@ -3,7 +3,7 @@
 // WICHTIG: Bei jeder Änderung an Dateien der App (index.html, start.*, zettel/*, befunde/*)
 // die Versionsnummer hochzählen, sonst bekommen Nutzer die alte Version aus dem Cache.
 // Neue Datei in einem Bereich → hier in APP_SHELL_FILES eintragen.
-const CACHE_VERSION = 'service-app-v54';
+const CACHE_VERSION = 'service-app-v55';
 
 const APP_SHELL_FILES = [
   './',
@@ -84,8 +84,13 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
+  // Immer beim Server nachfragen (no-cache = mit ETag prüfen, unverändert → kurze 304-Antwort), damit Updates sofort ankommen
+  // und nicht bis zu 10 Minuten im HTTP-Cache des Browsers hängen bleiben. Navigationen: über die URL (Request-Init nicht erlaubt).
+  const fresh = req.mode === 'navigate'
+    ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' })
+    : fetch(req, { cache: 'no-cache' });
   event.respondWith(
-    fetch(req)
+    fresh
       .then((response) => {
         if (response && response.ok) {
           const copy = response.clone();
