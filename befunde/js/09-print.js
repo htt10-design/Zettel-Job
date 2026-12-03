@@ -318,7 +318,9 @@ function printFootBlock(order, sheet, idx, total) {
       <tr class="pr-remark"><td colspan="3"><b>Bemerkung / Empfehlung:</b>
         ${sheet ? `<span class="pr-rating">${box('ok')} ${box('obs')} ${box('bad')}</span>` : ''}
         <div class="pre">${escapeHtml(remark)}</div></td></tr>
-      <tr class="pr-tool"><td colspan="2"><b>Messwerkzeug:</b><div class="pr-hand">${escapeHtml(tool)}</div></td><td><b>Seitenzahl</b><div class="pr-hand">${idx} von ${total}</div></td></tr>
+      ${sheet && getType(sheet.type).special === 'serials' // Seriennummern: kein Messwerkzeug
+        ? `<tr class="pr-tool"><td colspan="3"><b>Seitenzahl</b> <span class="pr-pagecount">${idx} von ${total}</span></td></tr>`
+        : `<tr class="pr-tool"><td colspan="2"><b>Messwerkzeug:</b><div class="pr-hand">${escapeHtml(tool)}</div></td><td><b>Seitenzahl</b><div class="pr-hand">${idx} von ${total}</div></td></tr>`}
       <tr class="pr-sigrow">
         <td><b>Datum:</b><div class="pr-hand">${escapeHtml(formatDate(sheet ? sheet.date : order.date))}</div></td>
         <td><b>Unterschrift:</b><div class="pr-sig">${sig && sig.img ? `<img src="${sig.img}" alt="">` : ''}</div><small>${escapeHtml((sig && sig.name) || appData.settings.name || '')}</small></td>

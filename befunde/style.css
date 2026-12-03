@@ -1132,3 +1132,4 @@ p.pr-text { border: 0; padding: 0; margin: 4pt 0; }
 .nz-row > .in-val { margin: 4px 0 0 2px; }
 .hd-dmg-l .in-val { font-weight: 500; white-space: normal; }
 .nz-row input.m-in::placeholder { color: var(--muted); opacity: .7; }
+.pr-pagecount { font-size: 10pt; margin-left: 6pt; }
