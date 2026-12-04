@@ -408,6 +408,24 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
     await page.waitForSelector('#view-order.active');
     await shot('21-demo-dark');
     await page.click('#btn-theme');
+
+    // Englischer Druck je Auftrag (Umschalter im Auftrag)
+    await page.click('.lang-card button:has-text("English")');
+    const en = await page.evaluate(() => {
+      const o = getActiveOrder();
+      const html = o.sheets.map((s, i) => printSheetHtml(o, s, i + 1, o.sheets.length)).join('');
+      const de = html, enHtml = bfLocalize(html, orderPrintLang(o));
+      const rep = bfLocalize(reportHtml(o, {}), 'en');
+      return { lang: o.lang, de: /Seite 1 von/.test(de), en: /Page 1 of/.test(enHtml) && !/Seite 1 von/.test(enHtml),
+        dec: /\d\.\d{3}/.test(enHtml), title: /Inspection report/.test(rep) && !/Befundbericht/.test(rep) };
+    });
+    assert(en.lang === 'en' && en.de && en.en && en.dec && en.title, 'Englischer Druck: ' + JSON.stringify(en), errors);
+    if (label === 'desktop') {
+      await page.evaluate(() => { window.print = () => {}; return printSheets(getActiveOrder().sheets, { cover: true }); });
+      await page.emulateMedia({ media: 'print' });
+      await page.pdf({ path: path.join(OUT, 'druck-englisch.pdf'), format: 'A4', printBackground: true });
+      await page.emulateMedia({ media: 'screen' });
+    }
     await ctx.close();
   }
 

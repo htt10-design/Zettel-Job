@@ -11,7 +11,7 @@ manifest.json, icons/             EIN Manifest/Icon für alles (Shortcuts zu den
 404.html                          GitHub Pages: unbekannte/alte Adressen (z.B. vor dem Umbau, Kleinschreibung zettel-job) → passende Stelle der App
 sw.js                             EIN Service Worker für alles (Scope = Wurzel); löscht nur eigene Caches; holt immer mit `cache: 'no-cache'` (Updates sofort, offline aus dem Cache)
 zettel/                           Bereich Zettel-Job (Doku unten)
-befunde/                          Bereich Befunde (Doku: befunde/CLAUDE.md) – übernommen aus dem Repo htt10-design/befunde
+befunde/                          Bereich Befunde (Doku: befunde/CLAUDE.md; Druck Deutsch/English je Auftrag, 13-lang) – übernommen aus dem Repo htt10-design/befunde
 tools/                            Tests (start-test, smoke-test, sync-test; tools/befunde/ für Befunde), pocketbase/ (Server-Migrationen beider Bereiche)
 ```
 

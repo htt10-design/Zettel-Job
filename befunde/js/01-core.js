@@ -155,6 +155,7 @@ async function initApp() {
   // Unsichtbar eingebettet (Gesamt-Backup der Startseite): nur Daten + Abgleich-Stand laden, keine Oberfläche
   if (new URLSearchParams(location.search).has('embed')) { await loadSyncState(); window.__serviceReady = true; return; }
   applySharedIdentity();
+  loadZettelLangs().then(() => { if (currentView === 'order') renderOrder(); }); // Englisch vom Stundennachweis übernehmen
   applyTheme();
   requestPersistentStorage();
   showView('orders');

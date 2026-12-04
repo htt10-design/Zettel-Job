@@ -283,7 +283,7 @@ async function printReport(order, opts = {}) {
   let html = reportHtml(order, opts);
   if (opts.attach) html += order.sheets.map((sh, i) => printSheetHtml(order, sh, i + 2, total)).join('');
   const area = document.getElementById('print-area');
-  area.innerHTML = printFrame(html);
+  area.innerHTML = printFrame(bfLocalize(html, orderPrintLang(order)));
   await Promise.all([...area.querySelectorAll('img')].map(img => img.complete ? null : new Promise(r => { img.onload = img.onerror = r; })));
   const title = document.title;
   document.title = ['Befundbericht', order.orderNo, order.vessel].filter(Boolean).join(' ').replace(/[\\/:]/g, '-');
@@ -338,7 +338,7 @@ async function renderReportView() {
   let html = reportHtml(order, opts);
   if (opts.attach) html += order.sheets.map((sh, i) => printSheetHtml(order, sh, i + 2, order.sheets.length + 1)).join('');
   const paper = document.getElementById('paper');
-  paper.innerHTML = html;
+  paper.innerHTML = bfLocalize(html, orderPrintLang(order));
   // Seiten auf Bildschirmbreite verkleinern (A4 = 794 px)
   if (paperObserver) paperObserver.disconnect();
   if (window.ResizeObserver) { paperObserver = new ResizeObserver(fitPaper); paperObserver.observe(paper); }

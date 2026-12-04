@@ -483,10 +483,10 @@ async function printSheets(sheets, opts = {}) {
   let html = cover ? printCoverHtml(order, sheets) : '';
   html += sheets.map((s, i) => printSheetHtml(order, s, i + 1 + off, total)).join('');
   const area = document.getElementById('print-area');
-  area.innerHTML = printFrame(html);
+  area.innerHTML = printFrame(bfLocalize(html, orderPrintLang(order)));
   await Promise.all([...area.querySelectorAll('img')].map(img => img.complete ? null : new Promise(r => { img.onload = img.onerror = r; })));
   const title = document.title;
-  document.title = ['Befund', order.orderNo, sheets.length === 1 ? getType(sheets[0].type).label : 'Bericht'].filter(Boolean).join(' ').replace(/[\\/:]/g, '-');
+  document.title = (orderPrintLang(order) === 'en' ? ['Inspection', order.orderNo] : ['Befund', order.orderNo, sheets.length === 1 ? getType(sheets[0].type).label : 'Bericht']).filter(Boolean).join(' ').replace(/[\\/:]/g, '-');
   setTimeout(() => {
     window.print();
     document.title = title;

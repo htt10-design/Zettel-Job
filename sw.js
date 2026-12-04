@@ -3,7 +3,7 @@
 // WICHTIG: Bei jeder Änderung an Dateien der App (index.html, start.*, zettel/*, befunde/*)
 // die Versionsnummer hochzählen, sonst bekommen Nutzer die alte Version aus dem Cache.
 // Neue Datei in einem Bereich → hier in APP_SHELL_FILES eintragen.
-const CACHE_VERSION = 'service-app-v57';
+const CACHE_VERSION = 'service-app-v58';
 
 const APP_SHELL_FILES = [
   './',
@@ -51,6 +51,7 @@ const APP_SHELL_FILES = [
   './befunde/js/10-settings.js',
   './befunde/js/11-report.js',
   './befunde/js/12-sync.js',
+  './befunde/js/13-lang.js',
   './befunde/img/sdt-logo.svg',
   './befunde/icons/icon-192.png'
 ];

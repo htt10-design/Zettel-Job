@@ -1144,3 +1144,8 @@ p.pr-text { border: 0; padding: 0; margin: 4pt 0; }
 .hd-dmg-l .in-val { font-weight: 500; white-space: normal; }
 .nz-row input.m-in::placeholder { color: var(--muted); opacity: .7; }
 .pr-pagecount { font-size: 10pt; margin-left: 6pt; }
+/* Sprache des Ausdrucks (je Auftrag) */
+.lang-card { padding-top: 6px; padding-bottom: 6px; }
+.lang-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0; }
+.lang-row > span { font-size: 13px; font-weight: 600; color: var(--muted); }
+.lang-row small { font-weight: 500; }

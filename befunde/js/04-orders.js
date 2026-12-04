@@ -267,6 +267,7 @@ function renderOrder() {
       <span class="rc-text"><b>Befundbericht erstellen</b><small>Alle Blätter zusammengefasst: Ergebnis, Handlungsbedarf, Empfehlung, Fotos – drucken oder als PDF</small></span>
       <svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>
     </button>
+    <div class="card lang-card">${orderLangSegHtml(order)}</div>
     <div class="order-actions">
       <button class="btn btn-soft" onclick="openReportView()">👁 Bericht ansehen</button>
       <button class="btn btn-soft" onclick="shareOrder()">📤 An Büro senden</button>
