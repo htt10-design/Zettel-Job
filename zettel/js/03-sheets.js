@@ -211,7 +211,7 @@ function fillFromOrder(sheet) {
     sheet.engines = copyEngines(src.engines);
     if (src.engineNaming) sheet.engineNaming = src.engineNaming;
     changed = true;
-  }
+  } else if (odFillEngines(sheet, src.engines)) changed = true; // einzelne leere Motorfelder
   return changed;
 }
 

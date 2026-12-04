@@ -244,6 +244,8 @@ async function initApp() {
   else if (hash === '#auftrag-neu' && appData.role) { showView('jobs'); createJob(); }
   else if (appData.role === 'office') showView('jobs'); else renderSheetList();
   updateLeaveBadge();
+  refreshOrderData(); // Auftragsdaten zwischen Auftrag, Zetteln und Befunde abgleichen
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshOrderData(); });
   if (!appData.role) openRoleChooser();
   else if (switched) showToast(`Angemeldet als ${isOffice() ? 'Büro' : 'Monteur'}${currentUserName() ? ' – ' + currentUserName() : ''}`);
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {

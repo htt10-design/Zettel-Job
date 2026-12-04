@@ -156,6 +156,8 @@ async function initApp() {
   if (new URLSearchParams(location.search).has('embed')) { await loadSyncState(); window.__serviceReady = true; return; }
   applySharedIdentity();
   loadZettelLangs().then(() => { if (currentView === 'order') renderOrder(); }); // Englisch vom Stundennachweis übernehmen
+  refreshFromZettel(); // Kunde, Schiff, Motoren vom Stundennachweis ergänzen (nur leere Felder)
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshFromZettel(); });
   applyTheme();
   requestPersistentStorage();
   showView('orders');

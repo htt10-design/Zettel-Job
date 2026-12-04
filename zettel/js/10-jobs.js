@@ -753,6 +753,12 @@ function handleJobInput(ev) {
   }
   job.updatedAt = new Date().toISOString();
   saveData();
+  // Kunde/Schiff/Motoren → Zettel desselben Auftrags (nur leere Felder)
+  if (ev.type === 'change' && /^(customer|vessel|orderNo|engines\.)/.test(bind)) {
+    const before = JSON.stringify([job.customer, job.vessel, job.engines]);
+    orderDataChanged(job.orderNo);
+    if (JSON.stringify([job.customer, job.vessel, job.engines]) !== before) { renderJob(); return; }
+  }
   if (ev.type === 'change' && el.dataset.rerender) renderJob();
 }
 
@@ -968,6 +974,7 @@ function fillSheetFromJob(sheet, job) {
   if (!sheet.vessel && job.vessel) sheet.vessel = job.vessel;
   if (!sheet.lang && job.lang) sheet.lang = job.lang;
   if (!(sheet.engines || []).some(engineHasData) && (job.engines || []).some(engineHasData)) sheet.engines = copyEngines(job.engines);
+  else odFillEngines(sheet, job.engines); // einzelne leere Motorfelder (ohne Betriebsstunden)
 }
 
 // Aus dem Auftrag: Liste der Montagezettel, die (noch) nicht zu diesem Auftrag gehören

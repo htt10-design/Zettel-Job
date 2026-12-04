@@ -30,6 +30,10 @@ tools/                            Tests (start-test, smoke-test, sync-test; tool
   werden unsichtbar als iframe `?embed=1` geladen (initApp lädt dann nur Daten + Abgleich-Stand, setzt `__serviceReady`) und liefern
   `window.serviceBackupExport()` / `serviceBackupImport(data, 'merge'|'replace')` (zettel 08-settings, befunde 10-settings) – gleiche Regeln
   wie beim Backup im Bereich. Die Bereiche laden auch das Gesamt-Backup (jeweils ihren Teil).
+- **Auftragsdaten überall gleich** (Kunde, Schiff, Motoren: Bezeichnung/Fabrikat/Typ/Nummer/Betriebsstunden, Schlüssel = Auftragsnummer
+  ohne Groß/Klein): nur leere Felder werden gefüllt, nie überschrieben. Stundennachweis `zettel/js/19-orderdata` (Auftrag ↔ Montagezettel
+  ↔ Befunde nur lesend), Befunde `befunde/js/14-orderdata` (← Stundennachweis nur lesend); jeder Bereich schreibt nur in seine eigene DB.
+  Läuft beim Start, beim Zurückkehren in die App (`visibilitychange`), nach dem Server-Abgleich und nach Eingaben in Zettel/Auftrag.
 - Neuer Bereich = neuer Ordner + Kachel in index.html + Dateien in `sw.js` `APP_SHELL_FILES` + `register('../sw.js')` + `#btn-home`.
 - Druck: `@page { margin: 0 }` (so druckt Chrome keine Kopf-/Fußzeilen mit Adresse/Datum); Ränder über `printFrame(html)`
   (Tabelle mit thead/tfoot-Abstand, wiederholt sich je Seite) in zettel/06-print `printHtml` und befunde `printSheets`/`printReport`.
@@ -45,6 +49,7 @@ node tools/smoke-test.js          # Zettel-Job
 node tools/sync-test.js           # Zettel-Job-Abgleich (nachgebauter PocketBase)
 node tools/befunde/smoke-test.js  # Befunde (→ .smoke/befunde/)
 node tools/befunde/sync-test.js   # Befunde-Abgleich
+node tools/orderdata-test.js      # Auftragsdaten: Auftrag ↔ Zettel ↔ Befunde
 ```
 Screenshots landen in `.smoke/` (ignoriert).
 
@@ -88,6 +93,7 @@ zettel/icons/       Icon des Bereichs (Favicon/Kachel); Manifest + Service Worke
 | 15-staff | Monteur-Akte (Büro): Eintritt, Telefon, Übertrag, Sollstunden je Monteur (`appData.technicians`), Überstundenkonto ab Eintritt (`staffBalance`), Tag ändern/Überstunden streichen/Tag streichen und Buchungen als `daysOff`-Korrektur `{ by:'office', kind }` |
 | 16-sync | Abgleich mit eigenem PocketBase (Collections `zj_items`/`zj_files`, Einrichtung `tools/pocketbase/`): je Eintrag ein Datensatz (`key` = `sheet:<id>`, `job:`, `handover:`, `leave:`, `tech:`, `off:`, `order:`, `profile:`, `team:settings`), Hash-Vergleich gegen `syncMeta`, neuerer Stand gewinnt, Löschen als `deleted`; pro Gerät bleiben Rolle/Name/Theme; vor jedem Abgleich `ensureAuth` (auth-refresh verlängert das 7-Tage-Token; abgelaufen → 401 → „Anmeldung abgelaufen“, Token gelöscht), Fehlertexte mit Feld-Details und Schlüssel (gilt genauso für befunde/12-sync) |
 | 17-handover | Übergabe eines Auftrags mittendrin (`appData.handovers`): Übersicht ohne Namen/Daten – Stand aus Zetteln (`handoverStats`, erledigte Arbeiten = Zeilen-Beschreibungen, jede einmal, `handoverDoneText`), Stunden/Tage nur optional (`withHours`, `toggleHandoverHours`), Druck zeigt nur benutzte Unterschriften und keine „Erstellt mit“-Zeile, Befunde nur optional per Schalter (`withBefunde`, `hoWithBefunde`, `toggleHandoverBefunde`; Schnappschuss `handoverBefundeSnapshot`, nur lesend; Vorschläge als offene Arbeiten mit `fromBefunde`), offene Arbeiten (abhakbar auch nach Unterschrift); `from`/`to` nur Altbestand, Hinweise für den Nachfolger, Unterschriften `hoFrom`/`hoTo` (sperren den Inhalt), Druck; Karte `handoverCardHtml` in Auftrag und Zusammenstellung; Sync-Schlüssel `handover:<id>` |
+| 19-orderdata | Auftragsdaten abgleichen (`syncOrderData(no)`, `syncAllOrderData`, Start `refreshOrderData`, nach Eingaben `orderDataChanged`): Gesamtstand aus Auftrag → Zettel (neueste zuerst) → Befunde (`odBefundeOrder`, Motoren ohne Typ/Nummer zählen nicht); Motor-Zuordnung über Motornummer, sonst Position (`odMatchEngine`, `odFillEngines`). Auftrag: fehlende Felder + Motoren anhängen, Betriebsstunden = höchster Stand (`odHours`). Zettel: nur offene (nicht unterschrieben), nur eigene, nicht auf dem Büro-Gerät, keine Betriebsstunden in vorhandene Zettel |
 | 18-leave | Urlaub: Anträge `appData.leaveRequests` ({ worker, from, to, days, note, status pending/approved/rejected/cancelled, decidedAt/By, answer }); Monteur: Karte in „Stunden“ (`vacationCardHtml`, Antrag `openLeaveRequest`, zurückziehen), Urlaub nicht mehr direkt über „Abwesenheit“; Büro: Posteingang oben im Plan (`leaveInboxHtml`, Zähler `#plan-badge`), genehmigen → je Urlaubstag `daysOff` { type:'urlaub', requestId, by:'office' }, ablehnen mit Begründung, stornieren entfernt die Tage; Akte: Anspruch `technicians[].vacationDays` (Standard 30; im Eintrittsjahr laut `startDate` automatisch anteilig: 1/12 je vollem Monat, ≥ 0,5 aufrunden, `vacationMonths`) + `vacationCarry[Jahr]`, Urlaub direkt eintragen. Rechnung in 02-helpers (`vacationSummary`, `leaveDayList`: Tage mit Soll ohne Feiertage; 24.12./31.12. zählen halb `leaveDayWeight`, Summen `leaveDaysSum`, Anzeige `formatDays`), auch für die Startseite; Plan zeigt offene Anträge als „Urlaub?“ (`absencesFor`); Sync-Schlüssel `leave:<id>`; Direktlink `zettel/#urlaub` |
 
 ## Zettel-Modell

@@ -259,7 +259,7 @@ async function runSync(manual) {
       }
     });
     syncCfg.cursor = cursor;
-    if (changedLocal) { appData = normalizeData(appData); await saveData(true); }
+    if (changedLocal) { appData = normalizeData(appData); syncAllOrderData(); await saveData(true); }
 
     // 2) Senden: geänderte und gelöschte Einträge
     const now = localSyncItems();

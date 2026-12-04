@@ -506,6 +506,12 @@ function handleEditorInput(ev) {
       showToast('Kunde, Schiff und Motordaten vom Auftrag übernommen');
     }
   }
+  // Kunde/Schiff/Motoren → Auftrag und andere Zettel desselben Auftrags (nur leere Felder)
+  if (ev.type === 'change' && sheet.type === 'montage' && /^(customer|vessel|orderNo|engines\.)/.test(bind)) {
+    const before = JSON.stringify([sheet.customer, sheet.vessel, sheet.engines]);
+    orderDataChanged(sheet.orderNo);
+    if (JSON.stringify([sheet.customer, sheet.vessel, sheet.engines]) !== before) { renderEditor(true); return; }
+  }
   if (ev.type === 'change' && el.dataset.rerender) { renderEditor(true); return; }
   refreshEditorSums();
 }
