@@ -53,7 +53,7 @@ const check = (ok, msg) => { if (!ok) errors.push(msg); console.log((ok ? '✓ '
       s2: [s2.customer, s2.engines[0].model, s2.engines[0].hours], s3: [s3.customer, s3.engines[0].model || ''], s4: s4.customer, ids: [s1.id] };
   });
   check(r1.job[0] === '5362001234/15.120', 'Auftrag bekommt Motornummer und Betriebsstunden aus dem Zettel: ' + r1.job);
-  check(r1.s1.join('|') === 'Reederei Nord|2|16V 4000 M63|5362001234|', 'leerer Zettel bekommt Kunde, beide Motoren, Nummer – keine fremden Betriebsstunden: ' + r1.s1);
+  check(r1.s1.join('|') === 'Reederei Nord|2|16V 4000 M63|5362001234|15.120', 'leerer Zettel bekommt Kunde, beide Motoren, Nummer und Betriebsstunden: ' + r1.s1);
   check(r1.s2.join('|') === 'Reederei Nord|16V 4000 M63|15.120', 'Zettel mit Nummer bekommt Kunde und Motortyp, eigene Betriebsstunden bleiben: ' + r1.s2);
   check(r1.s3.join('|') === '|', 'unterschriebener Zettel bleibt unverändert: ' + r1.s3);
   check(r1.s4 === '', 'Zettel eines anderen Monteurs bleibt unverändert');
@@ -66,7 +66,7 @@ const check = (ok, msg) => { if (!ok) errors.push(msg); console.log((ok ? '✓ '
   await page.fill('[data-bind="engines.0.hours"]', '15200');
   await page.$eval('[data-bind="engines.0.hours"]', el => el.dispatchEvent(new Event('change', { bubbles: true })));
   const r2 = await page.evaluate(() => { const j = jobForOrder('SR26/000300'); const s2 = appData.sheets.find(s => s.days[0].date === '2026-12-02'); return [j.vessel, j.engines[0].hours, s2.vessel, s2.engines[0].hours]; });
-  check(r2.join('|') === 'MS Möwe|15200|MS Möwe|15.120', 'Editor: Schiff → Auftrag + anderer Zettel, Auftrag zeigt höchsten BH-Stand: ' + r2);
+  check(r2.join('|') === 'MS Möwe|15200|MS Möwe|15.120', 'Editor: Schiff → Auftrag + anderer Zettel, Auftrag zeigt höchsten BH-Stand, eingetragene BH bleiben: ' + r2);
 
   // Eingabe im Auftrag → Zettel
   await page.evaluate(() => { openJob(jobForOrder('SR26/000300').id, true); });

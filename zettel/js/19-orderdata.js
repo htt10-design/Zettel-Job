@@ -5,8 +5,8 @@
 // dem Bereich Befunde (nur lesend) abgeglichen.
 // Regeln: nur LEERE Felder werden gefüllt, Eingetragenes wird nie überschrieben.
 // Vom Kunden unterschriebene Zettel bleiben unverändert; Büro ändert keine Zettel,
-// Monteur nur eigene. Betriebsstunden: im Auftrag steht der höchste bekannte Stand;
-// in vorhandenen Zetteln werden sie nicht ergänzt (jeder Tag hat seinen eigenen Stand).
+// Monteur nur eigene. Betriebsstunden: gilt der höchste bekannte Stand; im Auftrag wird er
+// nachgezogen, in Zetteln und Befunde nur in leere Felder eingetragen.
 // =====================================================================
 
 const OD_ENGINE_KEYS = ['name', 'make', 'model', 'number'];
@@ -86,6 +86,14 @@ function syncOrderData(no) {
     if (!info.vessel && src.vessel) info.vessel = src.vessel;
     odFillEngines(info, src.engines, { grow: true });
   });
+  // Betriebsstunden: höchster bekannter Stand je Motor
+  [job, ...sheets, bf].filter(Boolean).forEach(src => (src.engines || []).forEach((e, i) => {
+    const h = odHours(e && e.hours);
+    const j = h == null ? -1 : odMatchEngine(info.engines, e, i);
+    if (j < 0) return;
+    const cur = odHours(info.engines[j].hours);
+    if (cur == null || h > cur) info.engines[j].hours = e.hours;
+  }));
   const now = new Date().toISOString();
   let n = 0;
   const fillHead = x => {
@@ -112,7 +120,7 @@ function syncOrderData(no) {
   if (!isOffice()) sheets.forEach(s => {
     if (isSigned(s) || !isOwnSheet(s)) return;
     let c = fillHead(s);
-    if (odFillEngines(s, info.engines, { grow: false })) c = true;
+    if (odFillEngines(s, info.engines, { grow: false, hours: true })) c = true;
     if (c) { s.updatedAt = now; n++; }
   });
   return n;
