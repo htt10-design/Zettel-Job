@@ -638,6 +638,7 @@ function renderJob() {
           ${field('Auftragsnummer', 'orderNo', job.orderNo, { placeholder: 'SR26/000249 oder nur 249', orderno: 'order', rerender: true })}
           ${field('Auftraggeber / Kunde', 'customer', job.customer, { placeholder: 'Firma', list: 'dl-job-customers' })}
           ${job.kind !== 'werkstatt' ? field('Schiffsname / Anlage', 'vessel', job.vessel, { placeholder: 'z.B. MS Hanna', list: 'dl-job-vessels' }) : ''}
+          ${job.kind !== 'werkstatt' ? countrySelect(job.country) : ''}
         </div>
         <h4 class="sub-title">Monteure zuteilen</h4>
         <div class="assign-chips">
@@ -700,6 +701,7 @@ function renderJob() {
         <dl class="job-facts">
           <dt>Kunde</dt><dd>${escapeHtml(job.customer || '–')}</dd>
           <dt>Schiff / Anlage</dt><dd>${escapeHtml(job.vessel || '–')}</dd>
+          ${job.country ? `<dt>Einsatzland</dt><dd>${escapeHtml(countryName(job.country))}</dd>` : ''}
           ${job.assigned.length ? `<dt>Monteure</dt><dd>${escapeHtml(job.assigned.join(', '))}</dd>` : ''}
           ${planText(job) ? `<dt>Einsatz</dt><dd>${escapeHtml(planText(job))}</dd>` : ''}
         </dl>
@@ -754,7 +756,7 @@ function handleJobInput(ev) {
   job.updatedAt = new Date().toISOString();
   saveData();
   // Kunde/Schiff/Motoren → Zettel desselben Auftrags (nur leere Felder)
-  if (ev.type === 'change' && /^(customer|vessel|orderNo|engines\.)/.test(bind)) {
+  if (ev.type === 'change' && /^(customer|vessel|country|orderNo|engines\.)/.test(bind)) {
     const before = JSON.stringify([job.customer, job.vessel, job.engines]);
     orderDataChanged(job.orderNo);
     if (JSON.stringify([job.customer, job.vessel, job.engines]) !== before) { renderJob(); return; }
@@ -873,6 +875,7 @@ function createSheetFromJob(id, kind, date) {
   sheet.vessel = job.vessel || '';
   sheet.engines = copyEngines(job.engines);
   if (job.lang) sheet.lang = job.lang;
+  if (job.country) sheet.country = job.country;
   editorReturn = from;
   saveData(true);
   renderEditor();
@@ -973,6 +976,7 @@ function fillSheetFromJob(sheet, job) {
   if (!sheet.customer && job.customer) sheet.customer = job.customer;
   if (!sheet.vessel && job.vessel) sheet.vessel = job.vessel;
   if (!sheet.lang && job.lang) sheet.lang = job.lang;
+  if (!sheet.country && job.country) sheet.country = job.country;
   if (!(sheet.engines || []).some(engineHasData) && (job.engines || []).some(engineHasData)) sheet.engines = copyEngines(job.engines);
   else odFillEngines(sheet, job.engines); // einzelne leere Motorfelder (ohne Betriebsstunden)
 }

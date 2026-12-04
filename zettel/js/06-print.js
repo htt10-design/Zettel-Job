@@ -19,7 +19,7 @@ const PRINT_EN = {
   'Nr.': 'No.', 'Betriebsstd.': 'Op. hours', 'Motor': 'Engine',
   'Von': 'From', 'Bis': 'To', 'Art': 'Type', 'Kostenst.': 'Cost ctr.', 'Normal': 'Normal', 'Überst.': 'Overtime',
   'Ausgeführte Arbeiten': 'Work performed', 'Summe Tag': 'Day total', 'Gesamt': 'Total', 'keine Einträge': 'no entries',
-  'Werkstatt': 'Workshop', 'Hotel': 'Hotel', 'Frühstück': 'Breakfast', 'Ja': 'Yes', 'Nein': 'No',
+  'Werkstatt': 'Workshop', 'Feiertag': 'Public holiday', 'Hotel': 'Hotel', 'Frühstück': 'Breakfast', 'Ja': 'Yes', 'Nein': 'No',
   'Summe aller Tage': 'Total of all days', 'Normal- / Überstunden': 'Normal / overtime hours', 'Gesamtstunden': 'Total hours',
   'Datum': 'Date', 'Strecke': 'Route', 'Km': 'km', 'Zeit': 'Time', 'Verkehrsmittel': 'Transport',
   'Material verwendet': 'Material used', 'Montage beendet': 'Job completed', 'Material': 'Material', 'Bemerkung': 'Remarks',
@@ -165,6 +165,8 @@ function buildPrintDoc(doc) {
     // Kopfzeile des Tages: Datum links, Auslöse/Hotel rechts
     const info = [];
     if (onlyCost) info.push(pt('Werkstatt'));
+    const hol = !onlyCost && sheetHoliday(sheet, di);
+    if (hol) info.push(pt('Feiertag') + ': ' + hol.name);
     if (doc.isMontage && d.away) info.push(awayText(d.away));
     if (doc.isMontage && d.hotel) info.push(pt('Hotel') + (d.hotelName ? ': ' + d.hotelName : '') + ' · ' + pt('Frühstück') + ' ' + yesNoText(d.breakfast));
     const wd = parseISODate(d.date);

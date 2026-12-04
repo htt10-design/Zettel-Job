@@ -240,7 +240,7 @@ function travelDayIndex(sheet, key) {
 
 function daySplit(sheet, di) {
   const day = sheet.days[di];
-  const target = dayTargetMinutes(day.date);
+  const target = sheetHoliday(sheet, di) ? 0 : dayTargetMinutes(day.date); // Feiertag am Einsatzort → Soll 0
   const lines = [];
   const travel = {};
   TRAVEL_KEYS.forEach(({ key, label }) => {
@@ -347,8 +347,10 @@ function daysOffFor(iso) {
 function dayInfo(iso) {
   const sources = [];
   let worked = 0;
+  let holiday = false; // Feiertag am Einsatzort (Ausland) laut Zettel
   appData.sheets.forEach(sh => sh.days.forEach((d, di) => {
     if (d.date !== iso || !isOwnSheet(sh)) return;
+    if (sheetHoliday(sh, di)) holiday = true;
     const m = dayWorkedMinutes(sh, di);
     if (m || d.entries.length) sources.push({ sheet: sh, minutes: m });
     worked += m;
@@ -362,6 +364,7 @@ function dayInfo(iso) {
     else if (o.type === 'korrektur') correction += Math.round((Number(o.hours) || 0) * 60);
     else target = 0; // Urlaub, Krank, Feiertag
   });
+  if (holiday) target = 0;
   const delta = (counted ? worked - target : 0) + correction;
   return { date: iso, worked, target: counted ? target : 0, delta, sources, offs, counted };
 }
@@ -402,6 +405,114 @@ function downloadFile(name, content, type) {
   document.body.appendChild(a);
   a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+// ---------- Einsatzland & Feiertage im Ausland ----------
+// Montagezettel/Auftrag haben `country` (Ländercode, leer = Deutschland). Gesetzliche Feiertage dieser
+// Länder werden ohne Internet berechnet. Ist auf dem Zettel an einem Tag Feiertag am Einsatzort,
+// ist das Soll 0 → alle Stunden des Tages sind Überstunden (wie ein deutscher Feiertag).
+// Je Tag änderbar: day.holiday = 'Name' (eigener/regionaler Feiertag), false = gilt nicht für mich.
+const COUNTRIES = [
+  { code: 'ES', name: 'Spanien' }, { code: 'PT', name: 'Portugal' }, { code: 'FR', name: 'Frankreich' },
+  { code: 'IT', name: 'Italien' }, { code: 'NL', name: 'Niederlande' }, { code: 'BE', name: 'Belgien' },
+  { code: 'DK', name: 'Dänemark' }, { code: 'NO', name: 'Norwegen' }, { code: 'SE', name: 'Schweden' },
+  { code: 'FI', name: 'Finnland' }, { code: 'PL', name: 'Polen' }, { code: 'GB', name: 'Großbritannien (England/Wales)' },
+  { code: 'XX', name: 'anderes Land (Feiertage selbst eintragen)' }
+];
+// Feste Feiertage 'MM-DD' und bewegliche (Tage ab Ostersonntag); from/to = gültig ab/bis Jahr
+const HOLIDAY_RULES = {
+  ES: [['01-01', 'Año Nuevo'], ['01-06', 'Epifanía del Señor'], [-2, 'Viernes Santo'], ['05-01', 'Fiesta del Trabajo'], ['08-15', 'Asunción de la Virgen'],
+    ['10-12', 'Fiesta Nacional de España'], ['11-01', 'Todos los Santos'], ['12-06', 'Día de la Constitución'], ['12-08', 'Inmaculada Concepción'], ['12-25', 'Natividad del Señor']],
+  PT: [['01-01', 'Ano Novo'], [-2, 'Sexta-feira Santa'], [0, 'Páscoa'], ['04-25', 'Dia da Liberdade'], ['05-01', 'Dia do Trabalhador'], [60, 'Corpo de Deus'],
+    ['06-10', 'Dia de Portugal'], ['08-15', 'Assunção de Nossa Senhora'], ['10-05', 'Implantação da República'], ['11-01', 'Todos os Santos'],
+    ['12-01', 'Restauração da Independência'], ['12-08', 'Imaculada Conceição'], ['12-25', 'Natal']],
+  FR: [['01-01', 'Jour de l’An'], [1, 'Lundi de Pâques'], ['05-01', 'Fête du Travail'], ['05-08', 'Victoire 1945'], [39, 'Ascension'], [50, 'Lundi de Pentecôte'],
+    ['07-14', 'Fête nationale'], ['08-15', 'Assomption'], ['11-01', 'Toussaint'], ['11-11', 'Armistice 1918'], ['12-25', 'Noël']],
+  IT: [['01-01', 'Capodanno'], ['01-06', 'Epifania'], [0, 'Pasqua'], [1, 'Lunedì dell’Angelo'], ['04-25', 'Festa della Liberazione'], ['05-01', 'Festa del Lavoro'],
+    ['06-02', 'Festa della Repubblica'], ['08-15', 'Ferragosto'], ['10-04', 'San Francesco d’Assisi', 2026], ['11-01', 'Ognissanti'], ['12-08', 'Immacolata Concezione'],
+    ['12-25', 'Natale'], ['12-26', 'Santo Stefano']],
+  NL: [['01-01', 'Nieuwjaarsdag'], [0, 'Eerste Paasdag'], [1, 'Tweede Paasdag'], ['kingsday', 'Koningsdag'], [39, 'Hemelvaartsdag'], [49, 'Eerste Pinksterdag'],
+    [50, 'Tweede Pinksterdag'], ['12-25', 'Eerste Kerstdag'], ['12-26', 'Tweede Kerstdag']],
+  BE: [['01-01', 'Nieuwjaar / Nouvel An'], [1, 'Paasmaandag / Lundi de Pâques'], ['05-01', 'Dag van de Arbeid / Fête du Travail'], [39, 'O.L.H. Hemelvaart / Ascension'],
+    [50, 'Pinkstermaandag / Lundi de Pentecôte'], ['07-21', 'Nationale feestdag / Fête nationale'], ['08-15', 'O.L.V. Hemelvaart / Assomption'],
+    ['11-01', 'Allerheiligen / Toussaint'], ['11-11', 'Wapenstilstand / Armistice'], ['12-25', 'Kerstmis / Noël']],
+  DK: [['01-01', 'Nytårsdag'], [-3, 'Skærtorsdag'], [-2, 'Langfredag'], [0, 'Påskedag'], [1, '2. påskedag'], [26, 'Store bededag', 0, 2023], [39, 'Kristi himmelfartsdag'],
+    [49, 'Pinsedag'], [50, '2. pinsedag'], ['12-25', 'Juledag'], ['12-26', '2. juledag']],
+  NO: [['01-01', 'Første nyttårsdag'], [-3, 'Skjærtorsdag'], [-2, 'Langfredag'], [0, 'Første påskedag'], [1, 'Andre påskedag'], ['05-01', 'Arbeidernes dag'],
+    ['05-17', 'Grunnlovsdag'], [39, 'Kristi himmelfartsdag'], [49, 'Første pinsedag'], [50, 'Andre pinsedag'], ['12-25', 'Første juledag'], ['12-26', 'Andre juledag']],
+  SE: [['01-01', 'Nyårsdagen'], ['01-06', 'Trettondedag jul'], [-2, 'Långfredagen'], [0, 'Påskdagen'], [1, 'Annandag påsk'], ['05-01', 'Första maj'],
+    [39, 'Kristi himmelsfärdsdag'], [49, 'Pingstdagen'], ['06-06', 'Sveriges nationaldag'], ['sat:06-20', 'Midsommardagen'], ['sat:10-31', 'Alla helgons dag'],
+    ['12-25', 'Juldagen'], ['12-26', 'Annandag jul']],
+  FI: [['01-01', 'Uudenvuodenpäivä'], ['01-06', 'Loppiainen'], [-2, 'Pitkäperjantai'], [0, 'Pääsiäispäivä'], [1, '2. pääsiäispäivä'], ['05-01', 'Vappu'],
+    [39, 'Helatorstai'], [49, 'Helluntaipäivä'], ['sat:06-20', 'Juhannuspäivä'], ['sat:10-31', 'Pyhäinpäivä'], ['12-06', 'Itsenäisyyspäivä'],
+    ['12-25', 'Joulupäivä'], ['12-26', 'Tapaninpäivä']],
+  PL: [['01-01', 'Nowy Rok'], ['01-06', 'Trzech Króli'], [0, 'Wielkanoc'], [1, 'Poniedziałek Wielkanocny'], ['05-01', 'Święto Pracy'], ['05-03', 'Święto Konstytucji 3 Maja'],
+    [49, 'Zielone Świątki'], [60, 'Boże Ciało'], ['08-15', 'Wniebowzięcie NMP'], ['11-01', 'Wszystkich Świętych'], ['11-11', 'Święto Niepodległości'],
+    ['12-24', 'Wigilia', 2025], ['12-25', 'Boże Narodzenie'], ['12-26', 'Drugi dzień Bożego Narodzenia']],
+  GB: [['sub:01-01', 'New Year’s Day'], [-2, 'Good Friday'], [1, 'Easter Monday'], ['mon1:05', 'Early May bank holiday'], ['monL:05', 'Spring bank holiday'],
+    ['monL:08', 'Summer bank holiday'], ['xmas', 'Christmas Day'], ['boxing', 'Boxing Day']]
+};
+
+function countryName(code) {
+  const c = COUNTRIES.find(x => x.code === code);
+  return c ? c.name : (code ? code : 'Deutschland');
+}
+
+// Ostersonntag (gregorianisch, Gauß/Anonymous)
+function easterSunday(y) {
+  const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
+    g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4,
+    l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+    month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
+  return new Date(y, month - 1, day);
+}
+
+const holidayCache = {};
+// Map 'YYYY-MM-DD' → Name der Feiertage eines Landes in einem Jahr
+function countryHolidays(code, year) {
+  const key = code + year;
+  if (holidayCache[key]) return holidayCache[key];
+  const map = {};
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const at = (m, d) => new Date(year, m - 1, d);
+  const add = (d, name) => { const k = iso(d); map[k] = map[k] ? map[k] + ' / ' + name : name; };
+  const easter = easterSunday(year);
+  (HOLIDAY_RULES[code] || []).forEach(([rule, name, from, to]) => {
+    if ((from && year < from) || (to && year > to)) return;
+    if (typeof rule === 'number') { const d = new Date(easter); d.setDate(d.getDate() + rule); add(d, name); return; }
+    let m;
+    if ((m = /^(\d\d)-(\d\d)$/.exec(rule))) add(at(+m[1], +m[2]), name);
+    else if ((m = /^sat:(\d\d)-(\d\d)$/.exec(rule))) { const d = at(+m[1], +m[2]); while (d.getDay() !== 6) d.setDate(d.getDate() + 1); add(d, name); }
+    else if ((m = /^mon1:(\d\d)$/.exec(rule))) { const d = at(+m[1], 1); while (d.getDay() !== 1) d.setDate(d.getDate() + 1); add(d, name); }
+    else if ((m = /^monL:(\d\d)$/.exec(rule))) { const d = new Date(year, +m[1], 0); while (d.getDay() !== 1) d.setDate(d.getDate() - 1); add(d, name); }
+    else if ((m = /^sub:(\d\d)-(\d\d)$/.exec(rule))) { const d = at(+m[1], +m[2]); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1); add(d, name); }
+    else if (rule === 'kingsday') { const d = at(4, 27); if (d.getDay() === 0) d.setDate(26); add(d, name); }
+    else if (rule === 'xmas' || rule === 'boxing') {
+      // GB: fällt Weihnachten/Boxing Day aufs Wochenende, gilt der nächste freie Werktag
+      const xd = at(12, 25).getDay();
+      if (rule === 'xmas') add(xd === 6 ? at(12, 27) : xd === 0 ? at(12, 27) : at(12, 25), name);
+      else add(xd === 5 ? at(12, 28) : xd === 6 ? at(12, 28) : xd === 0 ? at(12, 26) : at(12, 26), name);
+    }
+  });
+  holidayCache[key] = map;
+  return map;
+}
+
+// Gesetzlicher Feiertag eines Landes an einem Datum (Name oder '')
+function countryHolidayName(code, iso) {
+  if (!code || !iso || !HOLIDAY_RULES[code]) return '';
+  return countryHolidays(code, Number(iso.slice(0, 4)))[iso] || '';
+}
+
+// Feiertag am Einsatzort für einen Tag des Zettels: { name, auto } oder null
+function sheetHoliday(sheet, di) {
+  const day = sheet && sheet.days && sheet.days[di];
+  if (!day || sheet.type !== 'montage') return null;
+  if (day.holiday === false) return null;
+  if (typeof day.holiday === 'string' && day.holiday.trim()) return { name: day.holiday.trim(), auto: false };
+  if (day.holiday === true) return { name: 'Feiertag am Einsatzort', auto: false };
+  const name = countryHolidayName(sheet.country, day.date);
+  return name ? { name, auto: true } : null;
 }
 
 // Soll eines Tages für die Überstunden auf dem Zettel:

@@ -50,6 +50,7 @@ node tools/sync-test.js           # Zettel-Job-Abgleich (nachgebauter PocketBase
 node tools/befunde/smoke-test.js  # Befunde (→ .smoke/befunde/)
 node tools/befunde/sync-test.js   # Befunde-Abgleich
 node tools/orderdata-test.js      # Auftragsdaten: Auftrag ↔ Zettel ↔ Befunde
+node tools/holiday-test.js        # Feiertage im Einsatzland → Überstunden
 ```
 Screenshots landen in `.smoke/` (ignoriert).
 
@@ -164,6 +165,12 @@ zettel/icons/       Icon des Bereichs (Favicon/Kachel); Manifest + Service Worke
   Fahrt ohne Datum → Anfahrt erster, Rückfahrt letzter Tag. Zettel zeigt links nur Normalstunden, daneben Überstunden,
   unten Normal/Über/Gesamt (`sheetTotals`).
 - Zeitarten mit `counts: false` (z.B. Pause) zählen nicht als Arbeitszeit.
+- **Feiertage im Ausland:** Einsatzland `country` (Ländercode, leer = Deutschland) an Montagezettel und Auftrag (`countrySelect`;
+  weitergegeben wie Kunde/Schiff: aus Auftrag, „Nächster Tag“, `fillFromOrder`, 19-orderdata). Gesetzliche Feiertage je Land in
+  02-helpers (`COUNTRIES`, `HOLIDAY_RULES`: 'MM-DD', Zahl = Tage ab Ostersonntag, Sonderregeln sat:/mon1:/monL:/sub:/xmas/boxing,
+  optional ab/bis Jahr; `countryHolidays`, `countryHolidayName`, ohne Internet). `sheetHoliday(sheet, di)`: Automatik aus dem Land,
+  je Tag `day.holiday` = 'Name' (eigener/regionaler Feiertag) oder false (gilt nicht). Feiertag → Soll 0 in `daySplit` und `dayInfo`
+  → alle Stunden Überstunden. Editor: `holidayBarHtml`/`setDayHoliday`; Druck nennt den Feiertag in der Tageszeile.
 
 ## Konventionen
 

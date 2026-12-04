@@ -64,6 +64,57 @@ function field(label, bind, value, opts = {}) {
   return `<label class="field ${opts.cls || ''}"><span>${escapeHtml(label)}</span><input ${attrs}></label>`;
 }
 
+// Auswahl Einsatzland (leer = Deutschland); Feiertage im Ausland → Soll 0
+function countrySelect(value) {
+  return `<label class="field span-2"><span>Einsatzland (Feiertage)</span>
+    <select data-bind="country" data-rerender="1">
+      <option value="">Deutschland</option>
+      ${COUNTRIES.map(c => `<option value="${c.code}" ${value === c.code ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('')}
+    </select></label>`;
+}
+
+// Hinweis/Schalter „Feiertag am Einsatzort“ je Tag (nur Montage im Ausland)
+function holidayBarHtml(sheet, di) {
+  if (sheet.type !== 'montage') return '';
+  const day = sheet.days[di];
+  const h = sheetHoliday(sheet, di);
+  if (h) return `
+    <div class="holiday-bar">
+      <span><b>Feiertag${h.auto ? ' in ' + escapeHtml(countryName(sheet.country)) : ' am Einsatzort'}:</b> ${escapeHtml(h.name)}<br><small>Soll 0 – alle Stunden des Tages zählen als Überstunden</small></span>
+      <button type="button" class="btn btn-ghost" onclick="setDayHoliday(${di}, ${h.auto ? 'false' : 'null'})">${h.auto ? 'Gilt nicht für mich' : 'Entfernen'}</button>
+    </div>`;
+  if (!sheet.country) return '';
+  const auto = countryHolidayName(sheet.country, day.date);
+  return `<div class="holiday-off">${auto && day.holiday === false
+    ? `${escapeHtml(auto)} zählt hier nicht als Feiertag · <button type="button" class="link-btn" onclick="setDayHoliday(${di}, null)">doch zählen</button>`
+    : `<button type="button" class="link-btn" onclick="setDayHoliday(${di}, 'ask')">＋ Feiertag am Einsatzort (z.B. regional)</button>`}</div>`;
+}
+
+// value: false = automatischer Feiertag gilt nicht, null = Automatik, 'ask' = eigenen Feiertag eintragen
+function setDayHoliday(di, value) {
+  const sheet = getActiveSheet();
+  if (!sheet || !sheet.days[di]) return;
+  if (value === 'ask') {
+    openModal(`
+      <h2 class="modal-title">Feiertag am Einsatzort</h2>
+      <p class="modal-text muted">Gilt an diesem Tag vor Ort ein Feiertag (z.B. regional), zählt das Soll 0 und alle Stunden werden Überstunden.</p>
+      <label class="field"><span>Name des Feiertags</span><input type="text" id="hol-name" placeholder="z.B. Jueves Santo" autocomplete="off"></label>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeModal()">Abbrechen</button>
+        <button class="btn btn-primary" onclick="setDayHoliday(${di}, document.getElementById('hol-name').value.trim() || 'Feiertag am Einsatzort')">Eintragen</button>
+      </div>`);
+    setTimeout(() => { const el = document.getElementById('hol-name'); if (el) el.focus(); }, 50);
+    return;
+  }
+  closeModal();
+  if (value === null) delete sheet.days[di].holiday;
+  else sheet.days[di].holiday = value;
+  touchSheet(sheet);
+  renderEditor(true);
+  if (typeof value === 'string') showToast('Feiertag eingetragen – Stunden zählen als Überstunden');
+}
+window.setDayHoliday = setDayHoliday;
+
 function yesNo(label, bind, value) {
   return `
     <div class="field yesno">
@@ -176,6 +227,7 @@ function dayCard(day, di, sheet) {
         ${sheet.days.length > 1 ? `<button type="button" class="icon-btn small danger-hover" onclick="removeDay(${di})" aria-label="Tag löschen">
           <svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>` : ''}
       </div>
+      ${holidayBarHtml(sheet, di)}
       <div class="entries">
         ${split.travel.travelOut ? travelLine(split.travel.travelOut, di) : ''}
         ${day.entries.length ? day.entries.map((e, ei) => entryRow(e, di, ei, split.byEntry[ei])
@@ -365,6 +417,7 @@ function renderEditor(keepScroll) {
           ${field('Auftragsnummer', 'orderNo', sheet.orderNo, { placeholder: 'SR26/000249 oder nur 249', inputmode: 'text', rerender: true, list: 'dl-orders-ed', orderno: 'order' })}
           ${field('Auftraggeber / Kunde', 'customer', sheet.customer, { placeholder: 'Firma', list: 'dl-customers' })}
           ${field('Schiffsname / Anlage', 'vessel', sheet.vessel, { placeholder: 'z.B. MS Hanna', list: 'dl-vessels', cls: 'span-2' })}
+          ${countrySelect(sheet.country)}
         </div>
         ${printLangSeg(sheet.lang, 'setSheetLang', office)}
         ${engineSection(sheet)}
@@ -506,8 +559,8 @@ function handleEditorInput(ev) {
       showToast('Kunde, Schiff und Motordaten vom Auftrag übernommen');
     }
   }
-  // Kunde/Schiff/Motoren → Auftrag und andere Zettel desselben Auftrags (nur leere Felder)
-  if (ev.type === 'change' && sheet.type === 'montage' && /^(customer|vessel|orderNo|engines\.)/.test(bind)) {
+  // Kunde/Schiff/Einsatzland/Motoren → Auftrag und andere Zettel desselben Auftrags (nur leere Felder)
+  if (ev.type === 'change' && sheet.type === 'montage' && /^(customer|vessel|country|orderNo|engines\.)/.test(bind)) {
     const before = JSON.stringify([sheet.customer, sheet.vessel, sheet.engines]);
     orderDataChanged(sheet.orderNo);
     if (JSON.stringify([sheet.customer, sheet.vessel, sheet.engines]) !== before) { renderEditor(true); return; }

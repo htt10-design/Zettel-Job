@@ -334,6 +334,12 @@ fieldset[disabled] .entry-add, fieldset[disabled] > .btn.block, fieldset[disable
 
 .day-card { padding: 14px; }
 .day-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.holiday-bar { display: flex; align-items: center; gap: 10px; justify-content: space-between; margin: -4px 0 12px; padding: 10px 12px;
+  border-radius: 12px; border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); background: color-mix(in srgb, var(--warn) 12%, transparent); font-size: 14px; }
+.holiday-bar small { color: var(--muted); }
+.holiday-bar .btn { flex-shrink: 0; padding: 6px 10px; font-size: 13px; min-height: 0; }
+fieldset[disabled] .holiday-bar .btn, fieldset[disabled] .holiday-off { display: none; }
+.holiday-off { margin: -6px 0 8px; font-size: 13px; color: var(--muted); }
 .day-date { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 0; }
 .day-date input {
   border: 1.5px solid var(--border); background: var(--surface-2); border-radius: var(--radius-sm);

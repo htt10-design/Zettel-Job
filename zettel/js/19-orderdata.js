@@ -80,10 +80,11 @@ function syncOrderData(no) {
   const sheets = orderSheets(no); // Montagezettel, älteste zuerst
   const bf = odBefundeOrder(no);
   // 1) Gesamtstand: Auftrag, dann Zettel (neueste zuerst), dann Befunde
-  const info = { customer: '', vessel: '', engines: [] };
+  const info = { customer: '', vessel: '', country: '', engines: [] };
   [job, ...sheets.slice().reverse(), bf].filter(Boolean).forEach(src => {
     if (!info.customer && src.customer) info.customer = src.customer;
     if (!info.vessel && src.vessel) info.vessel = src.vessel;
+    if (!info.country && src.country) info.country = src.country;
     odFillEngines(info, src.engines, { grow: true });
   });
   // Betriebsstunden: höchster bekannter Stand je Motor
@@ -100,6 +101,7 @@ function syncOrderData(no) {
     let c = false;
     if (!x.customer && info.customer) { x.customer = info.customer; c = true; }
     if (!x.vessel && info.vessel) { x.vessel = info.vessel; c = true; }
+    if (!x.country && info.country) { x.country = info.country; c = true; }
     return c;
   };
   // 2) Auftrag: alles Fehlende, Motoren anhängen, Betriebsstunden = höchster Stand

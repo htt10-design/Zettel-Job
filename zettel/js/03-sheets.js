@@ -207,6 +207,7 @@ function fillFromOrder(sheet) {
   if (!sheet.customer && src.customer) { sheet.customer = src.customer; changed = true; }
   if (!sheet.vessel && src.vessel) { sheet.vessel = src.vessel; changed = true; }
   if (!sheet.lang && src.lang) { sheet.lang = src.lang; changed = true; }
+  if (!sheet.country && src.country) { sheet.country = src.country; changed = true; }
   if (!(sheet.engines || []).some(engineHasData) && (src.engines || []).some(engineHasData)) {
     sheet.engines = copyEngines(src.engines);
     if (src.engineNaming) sheet.engineNaming = src.engineNaming;
@@ -243,6 +244,7 @@ function nextDaySheet(id, from) {
     engines: copyEngines(src.engines),
     engineNaming: src.engineNaming || '',
     lang: src.lang || '',
+    country: src.country || '',
     worker: appData.settings.name || '',
     days: [day],
     travelOut: src.type === 'montage' ? defaultTravel('travelOut') : {},
