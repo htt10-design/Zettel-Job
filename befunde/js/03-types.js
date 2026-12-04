@@ -239,10 +239,9 @@ function sheetKindText(sheet) {
   if (t.special === 'serials') return 'Bauteilliste';
   if (t.special === 'parts') return 'Bestellliste';
   if (t.special === 'endoscopy') return 'Befundblatt';
-  if (t.special === 'nozzles') return nozzleStageLabel(sheet) + 'sprotokoll';
-  if (t.special === 'head') return 'Messblatt ' + nozzleStageLabel(sheet);
+  if (t.special === 'nozzles' || t.special === 'head') return nozzleStageLabel(sheet); // kurz, damit es auf dem Handy nicht abgeschnitten wird
   if (!typeModes(t)) return 'Messblatt';
-  return { mess: 'Messblatt', befund: 'Befundblatt' }[sheet.mode] || 'Mess- + Befundblatt';
+  return { mess: 'Messblatt', befund: 'Befundblatt' }[sheet.mode] || 'Mess + Befund';
 }
 
 // ---------- Positionen eines Messblocks ----------
