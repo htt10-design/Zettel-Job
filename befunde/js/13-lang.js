@@ -25,7 +25,7 @@ const BF_EN = {
   'Messblatt': 'Measurement sheet', 'Befundblatt': 'Inspection sheet', 'Mess + Befund': 'Measurement + inspection', 'Bauteilliste': 'Component list', 'Bestellliste': 'Order list',
   'Prüfprotokoll': 'Test report', 'Eingang': 'Incoming', 'Ausgang': 'Outgoing', 'Eingangsprotokoll': 'Incoming inspection', 'Ausgangsprotokoll': 'Outgoing inspection',
   'Befundbericht': 'Inspection report', 'Befundblatt Durchsicht': 'Inspection sheet – general survey', 'Befundblatt Endoskopie': 'Inspection sheet – endoscopy',
-  'Seriennummern Bauteile': 'Component serial numbers', 'Ersatzteilliste / Bestellung': 'Spare parts list / order',
+  'Seriennummern Bauteile': 'Component serial numbers', 'Ersatzteilliste / Bestellung': 'Spare parts list / order', 'alle Motoren': 'all engines', 'Motoren:': 'Engines:', 'Motoren': 'Engines',
   'Allgemeines Befundblatt': 'General inspection sheet', 'Ersatzteile / Bestellliste': 'Spare parts / order list', 'Endoskopie': 'Endoscopy',
   'Kolbenüberstand': 'Piston protrusion', 'Überstand Kolben': 'piston protrusion', 'Laufbuchse': 'Cylinder liner', 'Laufbuchse einpassen': 'Cylinder liner fitting',
   'Laufbuchse Überstand': 'Cylinder liner protrusion', 'Überstand Laufbuchse': 'cylinder liner protrusion', 'Kurbelwelle Lagergasse': 'Crankshaft main bearing bore',

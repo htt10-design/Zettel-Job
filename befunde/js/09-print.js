@@ -25,16 +25,19 @@ function labelCell(de, en) {
   return `<th><b>${escapeHtml(de)}</b><small>${escapeHtml(en)}</small></th>`;
 }
 
-function printHeadHtml(order, sheet, title) {
-  const e = sheet ? order.engines[sheet.engine || 0] || {} : order.engines[0] || {};
+function printHeadHtml(order, sheet, title, engines) {
+  // engines: mehrere Motor-Indizes (zusammengefasste Bestellliste) → Angaben aller Motoren
+  const e = engines && engines.length > 1 ? mergedEngineHead(order, engines)
+    : sheet ? order.engines[sheet.engine || 0] || {} : order.engines[0] || {};
   const power = [e.power ? e.power + ' kW' : '', e.rpm ? e.rpm + ' 1/min' : ''].filter(Boolean).join(' / ');
   const cust = `${escapeHtml(order.customer || '')}${order.vessel ? `<small>${escapeHtml(order.vessel)}</small>` : ''}`;
   // Zusätzliche Angaben (nur wenn vorhanden) in einer schmalen Zeile
   const info = [];
   if (sheet) {
     const t = getType(sheet.type);
-    if (order.engines.length > 1) info.push(['Motor', engineLabel(order, sheet.engine || 0)]);
-    const hours = (t.special === 'general' && sheet.data.hours) || e.hours;
+    if (engines && engines.length > 1) info.push(['Motoren', engines.map(i => engineLabel(order, i)).join(', ')]);
+    else if (order.engines.length > 1) info.push(['Motor', engineLabel(order, sheet.engine || 0)]);
+    const hours = engines && engines.length > 1 ? '' : (t.special === 'general' && sheet.data.hours) || e.hours;
     if (hours) info.push(['Betriebsstunden', hours]);
     (t.extra || []).forEach(x => { const v = (sheet.data.extra || {})[x.k]; if (v) info.push([x.label, v]); });
     if (t.special === 'endoscopy') info.push(['Endoskop', sheet.data.scope], ['Zugang', sheet.data.access]);
@@ -266,17 +269,22 @@ function specialPrintHtml(order, sheet) {
       </div>`;
   }
   if (t.special === 'parts') {
+    const multi = !!sheet.combined; // zusammengefasste Liste mehrerer Motoren → Spalte „Motor“
     const items = partItems(sheet).map((it, i) => ({ ...it, no: i + 1 })).filter(it => it.part || it.reason || (it.photos || []).length);
+    const motor = it => multi ? `<td><b>${escapeHtml(engineLabel(order, it.engine || 0))}</b></td>` : '';
     const groups = PART_STATUS.concat([partStatus('')]).map(st => ({ st, list: items.filter(it => (it.status || '') === st.v) })).filter(g => g.list.length);
     const photos = [];
-    items.forEach(it => (it.photos || []).forEach((id, k, arr) => photos.push({ id, caption: `${it.no}${arr.length > 1 ? String.fromCharCode(97 + k) : ''} – ${it.part || 'Bauteil'}${it.pos ? ' (' + it.pos + ')' : ''}` })));
+    items.forEach(it => (it.photos || []).forEach((id, k, arr) => photos.push({ id, caption: `${it.no}${arr.length > 1 ? String.fromCharCode(97 + k) : ''} – ${multi ? engineLabel(order, it.engine || 0) + ' ' : ''}${it.part || 'Bauteil'}${it.pos ? ' (' + it.pos + ')' : ''}` })));
+    const cols = multi ? '<col style="width:5%"><col style="width:9%"><col style="width:18%"><col style="width:7%"><col style="width:7%"><col style="width:15%"><col><col style="width:12%">'
+      : '<col style="width:5%"><col style="width:20%"><col style="width:8%"><col style="width:7%"><col style="width:16%"><col><col style="width:13%">';
+    const n = multi ? 8 : 7;
     return `
       <div class="pr-block">
         <div class="pr-block-head"><span>Bauteile</span><span class="pr-block-sum">${escapeHtml(partsSummaryText(sheet) || '–')}</span></div>
-        <table class="pr-list pr-parts"><colgroup><col style="width:5%"><col style="width:20%"><col style="width:8%"><col style="width:7%"><col style="width:16%"><col><col style="width:13%"></colgroup>
-          <thead><tr><th>Nr.</th><th>Bauteil</th><th>Pos.</th><th>Menge</th><th>Teile-Nr. / Typ</th><th>Schaden / Grund</th><th>Status</th></tr></thead>
-          <tbody>${groups.length ? groups.map(g => `<tr class="grp"><td colspan="7">${escapeHtml(g.st.long)} (${g.list.length})</td></tr>` + g.list.map(it => `<tr><td>${it.no}${(it.photos || []).length ? ' 📷' : ''}</td><td><b>${escapeHtml(it.part || '')}</b></td><td>${escapeHtml(it.pos || '')}</td><td>${escapeHtml(it.qty || '')}</td><td class="mono">${escapeHtml(it.partNo || '')}</td><td class="pre">${escapeHtml([it.reason, it.status === 'open' && it.note ? 'Zu klären: ' + it.note : '', it.status === 'ordered' && it.orderRef ? 'Bestellt: ' + it.orderRef : ''].filter(Boolean).join('\n'))}</td><td class="${stCls(partStatus(it.status).rating)}">${escapeHtml(partStatus(it.status).label)}</td></tr>`).join('')).join('')
-          : Array.from({ length: 8 }, (_, i) => `<tr><td>${i + 1}</td><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}</tbody>
+        <table class="pr-list pr-parts"><colgroup>${cols}</colgroup>
+          <thead><tr><th>Nr.</th>${multi ? '<th>Motor</th>' : ''}<th>Bauteil</th><th>Pos.</th><th>Menge</th><th>Teile-Nr. / Typ</th><th>Schaden / Grund</th><th>Status</th></tr></thead>
+          <tbody>${groups.length ? groups.map(g => `<tr class="grp"><td colspan="${n}">${escapeHtml(g.st.long)} (${g.list.length})</td></tr>` + g.list.map(it => `<tr><td>${it.no}${(it.photos || []).length ? ' 📷' : ''}</td>${motor(it)}<td><b>${escapeHtml(it.part || '')}</b></td><td>${escapeHtml(it.pos || '')}</td><td>${escapeHtml(it.qty || '')}</td><td class="mono">${escapeHtml(it.partNo || '')}</td><td class="pre">${escapeHtml([it.reason, it.status === 'open' && it.note ? 'Zu klären: ' + it.note : '', it.status === 'ordered' && it.orderRef ? 'Bestellt: ' + it.orderRef : ''].filter(Boolean).join('\n'))}</td><td class="${stCls(partStatus(it.status).rating)}">${escapeHtml(partStatus(it.status).label)}</td></tr>`).join('')).join('')
+          : Array.from({ length: 8 }, (_, i) => `<tr><td>${i + 1}</td>${'<td></td>'.repeat(n - 1)}</tr>`).join('')}</tbody>
         </table>
         ${printPhotosHtml(photos)}
       </div>`;
@@ -318,7 +326,7 @@ function printFootBlock(order, sheet, idx, total) {
       <tr class="pr-remark"><td colspan="3"><b>Bemerkung / Empfehlung:</b>
         ${sheet ? `<span class="pr-rating">${box('ok')} ${box('obs')} ${box('bad')}</span>` : ''}
         <div class="pre">${escapeHtml(remark)}</div></td></tr>
-      ${sheet && getType(sheet.type).special === 'serials' // Seriennummern: kein Messwerkzeug
+      ${sheet && ['serials', 'parts'].includes(getType(sheet.type).special) // Seriennummern/Bestellliste: kein Messwerkzeug
         ? `<tr class="pr-tool"><td colspan="3"><b>Seitenzahl</b> <span class="pr-pagecount">${idx} von ${total}</span></td></tr>`
         : `<tr class="pr-tool"><td colspan="2"><b>Messwerkzeug:</b><div class="pr-hand">${escapeHtml(tool)}</div></td><td><b>Seitenzahl</b><div class="pr-hand">${idx} von ${total}</div></td></tr>`}
       <tr class="pr-sigrow">
@@ -479,9 +487,14 @@ async function printSheets(sheets, opts = {}) {
   await Promise.all(collectPhotoIds({ sheets }).map(id => photoUrl(id)));
   const cover = opts.cover && sheets.length >= 1;
   const off = cover ? 1 : 0;
-  const total = sheets.length + off;
+  // Bestelllisten mehrerer Motoren → eine gemeinsame Liste an der Stelle der ersten
+  const parts = sheets.filter(s => getType(s.type).special === 'parts');
+  const pages = opts.mergeParts && parts.length > 1
+    ? sheets.filter(s => !parts.includes(s) || s === parts[0]).map(s => s === parts[0] ? combinedPartsSheet(order, parts) : s)
+    : sheets;
+  const total = pages.length + off;
   let html = cover ? printCoverHtml(order, sheets) : '';
-  html += sheets.map((s, i) => printSheetHtml(order, s, i + 1 + off, total)).join('');
+  html += pages.map((s, i) => s.combined ? combinedPartsPageHtml(order, s, i + 1 + off, total) : printSheetHtml(order, s, i + 1 + off, total)).join('');
   const area = document.getElementById('print-area');
   area.innerHTML = printFrame(bfLocalize(html, orderPrintLang(order)));
   await Promise.all([...area.querySelectorAll('img')].map(img => img.complete ? null : new Promise(r => { img.onload = img.onerror = r; })));
@@ -491,6 +504,43 @@ async function printSheets(sheets, opts = {}) {
     window.print();
     document.title = title;
   }, 60);
+}
+
+// ---------- Bestelllisten aller Motoren zusammen ----------
+// Kopfangaben mehrerer Motoren: gleiche Werte einmal, verschiedene als „BB: … / SB: …“
+function mergedEngineHead(order, idx) {
+  const out = {};
+  ['make', 'model', 'number', 'power', 'rpm'].forEach(k => {
+    const vals = idx.map(i => (order.engines[i] || {})[k] || '');
+    out[k] = new Set(vals).size === 1 ? vals[0] : idx.map((i, n) => vals[n] ? engineLabel(order, i) + ': ' + vals[n] : '').filter(Boolean).join(' / ');
+  });
+  return out;
+}
+
+// Gedachtes Blatt mit den Bauteilen aller Bestelllisten (jedes Bauteil kennt seinen Motor); wird nicht gespeichert
+function combinedPartsSheet(order, parts) {
+  const items = [];
+  parts.slice().sort((a, b) => (a.engine || 0) - (b.engine || 0))
+    .forEach(s => partItems(s).forEach(it => items.push({ ...it, engine: s.engine || 0 })));
+  const txt = k => parts.map(s => s[k] ? (order.engines.length > 1 ? engineLabel(order, s.engine || 0) + ': ' : '') + s[k] : '').filter(Boolean).join('\n');
+  return { ...parts[0], id: 'combined-parts', combined: true, engines: [...new Set(parts.map(s => s.engine || 0))].sort(),
+    data: { ...parts[0].data, items }, summary: txt('summary'), advice: txt('advice'), findings: [] };
+}
+
+function combinedPartsPageHtml(order, sheet, idx, total) {
+  return `
+    <div class="pr-page">
+      ${printHeadHtml(order, sheet, 'Ersatzteilliste / Bestellung – alle Motoren', sheet.engines)}
+      ${specialPrintHtml(order, sheet)}
+      ${printFootBlock(order, sheet, idx, total)}
+    </div>`;
+}
+
+// Knopf in der Bestellliste: alle Bestelllisten des Auftrags als eine Liste drucken
+function printAllParts() {
+  const order = getActiveOrder();
+  const parts = order.sheets.filter(s => getType(s.type).special === 'parts');
+  return printSheets(parts, { mergeParts: true });
 }
 
 function openPrintChooser() {
@@ -503,6 +553,7 @@ function openPrintChooser() {
     <div class="modal-sub">Blätter</div>
     <div class="pc-list">${order.sheets.map(s => `
       <label class="check pc-item"><input type="checkbox" value="${s.id}" ${currentEngineTab(order) === 'all' || (s.engine || 0) === currentEngineTab(order) ? 'checked' : ''}> ${escapeHtml(getType(s.type).label)}${s.subtitle ? ' – ' + escapeHtml(s.subtitle) : ''} <small class="muted">${escapeHtml(sheetKindText(s))}${order.engines.length > 1 ? ' · ' + escapeHtml(engineLabel(order, s.engine || 0)) : ''}</small></label>`).join('')}</div>
+    ${order.sheets.filter(s => getType(s.type).special === 'parts').length > 1 ? `<label class="check"><input type="checkbox" id="pc-merge" checked> Bestelllisten aller Motoren zu <b>einer</b> Liste zusammenfassen</label>` : ''}
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closeModal()">Abbrechen</button>
       <button class="btn btn-primary" onclick="printChosen()">Drucken</button>
@@ -513,8 +564,9 @@ function printChosen() {
   const order = getActiveOrder();
   const ids = [...document.querySelectorAll('.pc-item input:checked')].map(i => i.value);
   const cover = document.getElementById('pc-cover').checked;
+  const mergeParts = !!(document.getElementById('pc-merge') || {}).checked;
   closeModal();
-  printSheets(order.sheets.filter(s => ids.includes(s.id)), { cover });
+  printSheets(order.sheets.filter(s => ids.includes(s.id)), { cover, mergeParts });
 }
 
-Object.assign(window, { printSheets, openPrintChooser, printChosen });
+Object.assign(window, { printSheets, openPrintChooser, printChosen, printAllParts });

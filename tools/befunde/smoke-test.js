@@ -450,6 +450,24 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
     });
     assert(op === '1|Laufbuchse|B1|Fresser, Riefen|123-456|order|1|true|Kolbenring|gebrochen – erneuern|open|2', 'Aus Befund bestellen → Bestellliste: ' + op, errors);
 
+    // Bestelllisten beider Motoren zusammen drucken
+    const mp = await page.evaluate(async () => {
+      const o = getActiveOrder();
+      const bb = createSheet(o, 'parts', null, 0);
+      bb.data.items.push({ id: uid(), part: 'Zylinderkopfdichtung', pos: 'A2', qty: '2', partNo: 'X-1', reason: 'undicht', status: 'order', photos: [] });
+      window.print = () => {};
+      await printAllParts();
+      const area = document.getElementById('print-area');
+      return [area.querySelectorAll('.pr-page').length, /alle Motoren/.test(area.textContent), area.querySelectorAll('.pr-parts thead th').length,
+        area.querySelectorAll('.pr-parts tbody tr:not(.grp)').length, /BB/.test(area.textContent) && /SB/.test(area.textContent), /Messwerkzeug/.test(area.textContent)].join('|');
+    });
+    assert(mp === '1|true|8|3|true|false', 'Bestelllisten zusammen: 1 Seite, Spalte Motor, alle Bauteile: ' + mp, errors);
+    if (label === 'desktop') {
+      await page.emulateMedia({ media: 'print' });
+      await page.pdf({ path: path.join(OUT, 'bestellliste-gesamt.pdf'), format: 'A4', printBackground: true });
+      await page.emulateMedia({ media: 'screen' });
+    }
+
     await page.evaluate(() => { createDemoOrder(); });
     await page.waitForSelector('#view-order.active');
 

@@ -865,6 +865,7 @@ function partsEditorHtml(order, sheet) {
   return `
     <div class="card special parts-card">
       <div class="mc-head"><h3 class="card-title">Bauteile</h3><span class="mc-sum">${escapeHtml(partsSummaryText(sheet) || 'noch leer')}</span></div>
+      ${order.sheets.filter(s => getType(s.type).special === 'parts').length > 1 ? `<button type="button" class="btn btn-soft block parts-all-btn" onclick="printAllParts()">🖨 Bestelllisten aller Motoren zusammen drucken</button>` : ''}
       ${items.length ? `<div class="parts-kpis">${PART_STATUS.slice(0, 3).map(st => `<span class="pk pk-${st.v}"><b>${count(st.v)}</b>${escapeHtml(st.label)}</span>`).join('')}</div>`
         : '<p class="muted small-text">Defekte oder fehlende Bauteile erfassen – mit Status, ob sie bestellt werden müssen, und Fotos.</p>'}
       <div class="part-list">
