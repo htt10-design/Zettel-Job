@@ -229,8 +229,10 @@ function renderOrder() {
   if (!order) { showView('orders'); return; }
   setTopbarTitle(order.orderNo || 'Auftrag');
 
+  const tab = currentEngineTab(order);
+  const shown = order.sheets.filter(s => tab === 'all' || (s.engine || 0) === tab);
   const groups = GROUPS.map(g => {
-    const sheets = order.sheets.filter(s => getType(s.type).group === g.id);
+    const sheets = shown.filter(s => getType(s.type).group === g.id);
     if (!sheets.length) return '';
     return `<div class="group-head">${escapeHtml(g.label)}</div>${sheets.map(s => sheetCardHtml(order, s)).join('')}`;
   }).join('');
@@ -254,12 +256,13 @@ function renderOrder() {
       </div>
     </div>
 
-    <div class="section-head"><h3>Blätter</h3>${order.sheets.length ? `<button class="link-btn" onclick="openPrintChooser()">Alle drucken</button>` : ''}</div>
-    <div class="sheet-list">
-      ${groups || `<div class="empty small"><p>Noch keine Blätter. Wähle unten, was du erfassen möchtest.</p></div>`}
+    <div class="section-head"><h3>Blätter</h3>${shown.length ? `<button class="link-btn" onclick="openPrintChooser()">${tab === 'all' ? 'Alle drucken' : escapeHtml(engineLabel(order, tab)) + ' drucken'}</button>` : ''}</div>
+    ${engineTabsHtml(order, tab)}
+    <div class="sheet-list ${tab === 'all' ? '' : 'eng-' + engineTone(order, tab)}">
+      ${groups || `<div class="empty small"><p>${tab === 'all' || !order.sheets.length ? 'Noch keine Blätter. Wähle unten, was du erfassen möchtest.' : 'Noch keine Blätter für ' + escapeHtml(engineLabel(order, tab)) + '.'}</p></div>`}
     </div>
     <button class="btn btn-soft block add-sheet-btn" onclick="openAddSheet()">
-      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> Blatt hinzufügen
+      <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> Blatt hinzufügen${tab === 'all' ? '' : ' für ' + escapeHtml(engineLabel(order, tab))}
     </button>
     ${order.sheets.length ? `
     <button class="report-card" onclick="openReportDialog()">
@@ -310,9 +313,9 @@ function sheetCardHtml(order, s) {
     <button class="sheet-card sc-sheet rate-${r || 'none'}" onclick="openSheet('${s.id}')">
       <span class="sc-icon">${icon(t.icon)}</span>
       <span class="sc-main">
-        <span class="sc-top"><span class="type-pill">${escapeHtml(sheetKindText(s))}</span><span class="sc-date">${escapeHtml(formatDate(s.date))}</span></span>
+        <span class="sc-top">${order.engines.length > 1 ? engineChip(order, s.engine || 0) : ''}<span class="type-pill">${escapeHtml(sheetKindText(s))}</span><span class="sc-date">${escapeHtml(formatDate(s.date))}</span></span>
         <span class="sc-title">${escapeHtml(t.label)}${s.subtitle ? ' – ' + escapeHtml(s.subtitle) : ''}</span>
-        <span class="sc-sub">${order.engines.length > 1 ? escapeHtml(engineLabel(order, s.engine || 0)) + ' · ' : ''}${escapeHtml(filled)}</span>
+        <span class="sc-sub">${escapeHtml(filled)}</span>
       </span>
       ${ratingBadge(r, r ? null : 'offen')}
     </button>`;
@@ -432,9 +435,47 @@ function openAddSheet() {
     <div class="modal-actions"><button class="btn btn-ghost" onclick="closeModal()">Abbrechen</button></div>`, { wide: true });
 }
 
+// ---------- Motor-Reiter (bei mehreren Motoren, z.B. BB / SB) ----------
+// Nur Ansicht: gewählter Reiter je Auftrag im Speicher + Browser, keine Auftragsdaten
+const engineTabSel = {};
+function currentEngineTab(order) {
+  if (!order || order.engines.length < 2) return 'all';
+  let v = engineTabSel[order.id];
+  if (v === undefined) { try { v = JSON.parse(localStorage.getItem('befunde.engineTab.' + order.id)); } catch (e) { v = undefined; } }
+  if (v === 'all' || (Number.isInteger(v) && v >= 0 && v < order.engines.length)) return v;
+  return 0;
+}
+function setEngineTab(v) {
+  const order = getActiveOrder();
+  if (!order) return;
+  engineTabSel[order.id] = v;
+  try { localStorage.setItem('befunde.engineTab.' + order.id, JSON.stringify(v)); } catch (e) { /* egal */ }
+  renderOrder();
+}
+// Farbe je Motor (bewusst nicht Rot/Grün – die stehen für n.i.O./i.O.)
+function engineTone(order, i) { return 't' + (i % 4); }
+function engineChip(order, i) {
+  return `<span class="eng-chip eng-${engineTone(order, i)}">${escapeHtml(engineLabel(order, i))}</span>`;
+}
+function engineTabsHtml(order, tab) {
+  if (order.engines.length < 2) return '';
+  const info = i => {
+    const list = order.sheets.filter(s => i === 'all' || (s.engine || 0) === i);
+    const r = list.map(s => sheetRating(order, s));
+    const bad = r.filter(x => x === 'bad').length, obs = r.filter(x => x === 'obs').length;
+    return `${list.length} Bl.${bad ? ` · <span class="et-bad">${bad}× n.i.O.</span>` : obs ? ` · <span class="et-obs">${obs}× beob.</span>` : ''}`;
+  };
+  return `<div class="engine-tabs" role="tablist">${order.engines.map((e, i) => `
+    <button type="button" role="tab" class="et-tab eng-${engineTone(order, i)} ${tab === i ? 'on' : ''}" onclick="setEngineTab(${i})">
+      <b>${escapeHtml(engineLabel(order, i))}</b><small>${info(i)}</small></button>`).join('')}
+    <button type="button" role="tab" class="et-tab et-all ${tab === 'all' ? 'on' : ''}" onclick="setEngineTab('all')"><b>Alle</b><small>${info('all')}</small></button>
+  </div>`;
+}
+
 // Schritt 2: Messblatt / Befundblatt / beides – Schritt 3: Motor
 function chooseSheetType(typeId, mode, engine) {
   const order = getActiveOrder();
+  if (engine == null && currentEngineTab(order) !== 'all') engine = currentEngineTab(order); // gewählter Motor-Reiter
   const t = getType(typeId);
   if (typeModes(t) && !mode) {
     openModal(`
@@ -469,6 +510,7 @@ function chooseSheetType(typeId, mode, engine) {
 function addPack(id, engine) {
   const order = getActiveOrder();
   const p = SHEET_PACKS.find(x => x.id === id);
+  if (engine == null && currentEngineTab(order) !== 'all') engine = currentEngineTab(order); // gewählter Motor-Reiter
   if (order.engines.length > 1 && engine == null) {
     openModal(`
       <h2 class="modal-title">${escapeHtml(p.label)} – für welchen Motor?</h2>
@@ -548,7 +590,7 @@ function duplicateOrder() {
   showToast('Kopie angelegt – Auftragsnummer eintragen');
 }
 
-Object.assign(window, {
+Object.assign(window, { setEngineTab,
   renderOrderList, setOrderFilter, openOrder, openNewOrderModal, createOrderFromModal, createOrderFromZJ,
   addEngine, removeEngine, toggleOrderStatus, openAddSheet, chooseSheetType, addPack, openOrderMenu, deleteOrder, duplicateOrder
 });

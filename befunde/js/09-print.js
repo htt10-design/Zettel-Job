@@ -502,7 +502,7 @@ function openPrintChooser() {
     <label class="check"><input type="checkbox" id="pc-cover" checked> Deckblatt mit Übersicht & Handlungsbedarf</label>
     <div class="modal-sub">Blätter</div>
     <div class="pc-list">${order.sheets.map(s => `
-      <label class="check pc-item"><input type="checkbox" value="${s.id}" checked> ${escapeHtml(getType(s.type).label)}${s.subtitle ? ' – ' + escapeHtml(s.subtitle) : ''} <small class="muted">${escapeHtml(sheetKindText(s))}${order.engines.length > 1 ? ' · ' + escapeHtml(engineLabel(order, s.engine || 0)) : ''}</small></label>`).join('')}</div>
+      <label class="check pc-item"><input type="checkbox" value="${s.id}" ${currentEngineTab(order) === 'all' || (s.engine || 0) === currentEngineTab(order) ? 'checked' : ''}> ${escapeHtml(getType(s.type).label)}${s.subtitle ? ' – ' + escapeHtml(s.subtitle) : ''} <small class="muted">${escapeHtml(sheetKindText(s))}${order.engines.length > 1 ? ' · ' + escapeHtml(engineLabel(order, s.engine || 0)) : ''}</small></label>`).join('')}</div>
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="closeModal()">Abbrechen</button>
       <button class="btn btn-primary" onclick="printChosen()">Drucken</button>

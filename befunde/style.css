@@ -1149,3 +1149,23 @@ p.pr-text { border: 0; padding: 0; margin: 4pt 0; }
 .lang-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0; }
 .lang-row > span { font-size: 13px; font-weight: 600; color: var(--muted); }
 .lang-row small { font-weight: 500; }
+
+/* ---------- Motor-Reiter (BB / SB …) ---------- */
+:root { --eng-t0: #2563c9; --eng-t1: #7c3aed; --eng-t2: #c2410c; --eng-t3: #0f766e; }
+[data-theme="dark"] { --eng-t0: #6ea3ff; --eng-t1: #b18cff; --eng-t2: #ff9a5c; --eng-t3: #4fd1c5; }
+.eng-t0 { --eng: var(--eng-t0); } .eng-t1 { --eng: var(--eng-t1); } .eng-t2 { --eng: var(--eng-t2); } .eng-t3 { --eng: var(--eng-t3); }
+.engine-tabs { display: flex; gap: 8px; margin: 0 0 12px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+.engine-tabs::-webkit-scrollbar { display: none; }
+.et-tab { flex: 1 1 0; min-width: 92px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  padding: 10px 12px; border-radius: 12px; border: 2px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; }
+.et-tab b { font-size: 16px; color: var(--eng, var(--text)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.et-tab small { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.et-tab.on { border-color: var(--eng, var(--accent)); background: color-mix(in srgb, var(--eng, var(--accent)) 10%, var(--surface)); box-shadow: var(--shadow); }
+.et-tab.et-all { flex: 0 0 auto; min-width: 76px; }
+.et-bad { color: var(--t-bad); font-weight: 600; } .et-obs { color: var(--t-obs); font-weight: 600; }
+.sheet-list[class*="eng-t"] { padding-left: 10px; border-left: 3px solid var(--eng); }
+.eng-chip { flex: none; font-size: 11px; font-weight: 800; letter-spacing: .3px; padding: 2px 8px; border-radius: 999px;
+  color: #fff; background: var(--eng); max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-sheet .sc-top .eng-chip + .type-pill { margin-right: auto; }
+.sh-pills { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sh-pills .eng-chip { font-size: 13px; padding: 3px 10px; }

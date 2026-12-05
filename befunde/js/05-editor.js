@@ -105,7 +105,7 @@ function renderSheet() {
       <div class="sh-top">
         <span class="sh-icon">${icon(t.icon)}</span>
         <div class="sh-text">
-          <div class="type-pill">${escapeHtml(sheetKindText(sheet))}</div>
+          <div class="sh-pills">${order.engines.length > 1 ? engineChip(order, sheet.engine || 0) : ''}<span class="type-pill">${escapeHtml(sheetKindText(sheet))}</span></div>
           <div class="oh-title">${escapeHtml(sheetTitle(sheet))}</div>
           <div class="muted small-text">${escapeHtml(order.orderNo || '–')} · ${escapeHtml(order.vessel || order.customer || '')} · ${escapeHtml(order.engines.length > 1 ? engineLabel(order, sheet.engine || 0) + ': ' : '')}${escapeHtml(engineTypeText(e))}${e.number ? ' · Nr. ' + escapeHtml(e.number) : ''}</div>
         </div>

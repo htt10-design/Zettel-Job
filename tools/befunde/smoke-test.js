@@ -409,6 +409,23 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
     await shot('21-demo-dark');
     await page.click('#btn-theme');
 
+    // Mehrere Motoren: Reiter je Motor, neues Blatt für den gewählten Motor
+    const tabs = await page.evaluate(() => {
+      const o = newOrder({ orderNo: 'SR26/000500', engines: [Object.assign(newEngine(), { name: 'BB', model: '16V 4000 M63' }), Object.assign(newEngine(), { name: 'SB', model: '16V 4000 M63' })] });
+      openOrder(o.id);
+      createSheet(o, 'liner', 'beides', 0); createSheet(o, 'liner', 'beides', 1); createSheet(o, 'general', null, 1);
+      renderOrder();
+      const n = () => document.querySelectorAll('#order-body .sheet-list .sheet-card').length;
+      const out = [document.querySelectorAll('.engine-tabs .et-tab').length, n()];
+      setEngineTab(1); out.push(n());
+      chooseSheetType('serials'); out.push(o.sheets[o.sheets.length - 1].engine);
+      showView('order'); setEngineTab('all'); out.push(n());
+      return out.join('|');
+    });
+    assert(tabs === '3|1|2|1|4', 'Motor-Reiter BB/SB/Alle, Blatt für gewählten Motor: ' + tabs, errors);
+    await page.evaluate(() => { createDemoOrder(); });
+    await page.waitForSelector('#view-order.active');
+
     // Englischer Druck je Auftrag (Umschalter im Auftrag)
     await page.click('.lang-card button:has-text("English")');
     const en = await page.evaluate(() => {
