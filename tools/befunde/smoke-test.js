@@ -423,6 +423,33 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
       return out.join('|');
     });
     assert(tabs === '3|1|2|1|4', 'Motor-Reiter BB/SB/Alle, Blatt für gewählten Motor: ' + tabs, errors);
+    // Aus dem Befund bestellen: Position n.i.O. → Bestellliste (wird angelegt, Foto kopiert)
+    await page.evaluate(async () => {
+      const o = getActiveOrder();
+      const sh = o.sheets.find(x => x.type === 'liner' && (x.engine || 0) === 1);
+      const key = getType('liner').inspect[0].key;
+      await saveFile('ph_test1', new Blob(['x'], { type: 'image/jpeg' }));
+      sh.data[key] = { rows: { B1: { rating: 'bad', tags: ['Fresser'], note: 'Riefen', photos: ['ph_test1'] } } };
+      sh.findings.push({ id: 'f1', part: 'Kolbenring', text: 'gebrochen', rating: 'bad', action: 'erneuern', photos: [] });
+      openSheet(sh.id);
+    });
+    await page.click('.insp-row .order-part-btn');
+    await page.fill('#op-no', '123-456');
+    await page.click('.modal-actions .btn-primary');
+    await page.waitForFunction(() => getActiveOrder().sheets.some(s => s.type === 'parts' && (s.engine || 0) === 1 && s.data.items.length === 1));
+    await page.evaluate(() => document.getElementById('toast').classList.remove('show'));
+    await page.click('.finding .order-part-btn');
+    await page.click('#op-status button[data-v="open"]');
+    await page.click('.modal-actions .btn-primary');
+    await page.waitForFunction(() => getActiveOrder().sheets.some(s => s.type === 'parts' && s.data.items.length === 2));
+    const op = await page.evaluate(() => {
+      const list = getActiveOrder().sheets.find(s => s.type === 'parts');
+      const [a, b] = list.data.items;
+      return [list.engine, a.part, a.pos, a.reason, a.partNo, a.status, a.photos.length, a.photos[0] !== 'ph_test1', b.part, b.reason, b.status,
+        document.querySelectorAll('.order-part-btn.linked').length].join('|');
+    });
+    assert(op === '1|Laufbuchse|B1|Fresser, Riefen|123-456|order|1|true|Kolbenring|gebrochen – erneuern|open|2', 'Aus Befund bestellen → Bestellliste: ' + op, errors);
+
     await page.evaluate(() => { createDemoOrder(); });
     await page.waitForSelector('#view-order.active');
 

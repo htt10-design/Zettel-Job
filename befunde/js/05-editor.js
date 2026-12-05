@@ -439,7 +439,8 @@ function inspectCardHtml(order, sheet, cfg) {
             ${!open && (tags.length || r.note) ? `<div class="insp-summary">${escapeHtml(tags.concat(r.note ? [r.note] : []).join(' · '))}</div>` : ''}
             ${open ? `
             <div class="tag-chips">${cfg.items.map(it => `<button type="button" class="tag ${tags.includes(it) ? 'on' : ''}" data-tag="${p}.rows.${ps}.tags" data-val="${escapeHtml(it)}">${escapeHtml(it)}</button>`).join('')}</div>
-            <input class="insp-note" data-bind="${p}.rows.${ps}.note" value="${escapeHtml(r.note || '')}" placeholder="Bemerkung zu ${escapeHtml(ps)} …" autocomplete="off">` : ''}
+            <input class="insp-note" data-bind="${p}.rows.${ps}.note" value="${escapeHtml(r.note || '')}" placeholder="Bemerkung zu ${escapeHtml(ps)} …" autocomplete="off">
+            ${r.rating === 'bad' || r.rating === 'obs' || findLinkedPart(order, partSrcKey(sheet, 'insp', cfg.key + '|' + ps)) ? orderPartBtnHtml(order, sheet, 'insp', cfg.key + '|' + ps) : ''}` : ''}
           </div>`;
         }).join('')}
       </div>
@@ -493,6 +494,7 @@ function findingsCardHtml(sheet, t) {
             ${ratingSeg(`findings.${i}.rating`, f.rating)}
             <input data-bind="findings.${i}.action" value="${escapeHtml(f.action || '')}" placeholder="Maßnahme / Empfehlung (z.B. erneuern, beobachten …)" autocomplete="off">
             ${photoStripHtml(`findings.${i}.photos`, f.photos)}
+            ${orderPartBtnHtml(getActiveOrder(), sheet, 'finding', f.id || String(i))}
           </div>`).join('')}
       </div>
       <datalist id="dl-parts">${PART_SUGGEST.map(x => `<option value="${escapeHtml(x)}">`).join('')}</datalist>

@@ -882,6 +882,7 @@ function partsEditorHtml(order, sheet) {
               <input data-bind="${p}.qty" value="${escapeHtml(it.qty || '')}" placeholder="Menge" inputmode="numeric" autocomplete="off" aria-label="Menge">
               <input data-bind="${p}.partNo" value="${escapeHtml(it.partNo || '')}" placeholder="Teile-Nr. / Typ" autocomplete="off" aria-label="Teile-Nr. / Typ">
             </div>
+            ${partSrcHtml(order, it)}
             <textarea data-bind="${p}.reason" rows="2" placeholder="Schaden / Grund (z.B. gerissen, verschlissen, fehlt)">${escapeHtml(it.reason || '')}</textarea>
             <div class="part-status">${PART_STATUS.map(st => `<button type="button" class="pst-${st.v} ${it.status === st.v ? 'on' : ''}" data-set="${p}.status" data-val="${st.v}">${escapeHtml(st.label)}</button>`).join('')}</div>
             ${it.status === 'ordered' ? `<input data-bind="${p}.orderRef" value="${escapeHtml(it.orderRef || '')}" placeholder="Bestell-Nr. / Lieferant / Liefertermin" autocomplete="off">` : ''}
@@ -915,6 +916,113 @@ async function removePart(i) {
   touchSheet(sheet);
   renderSheet();
 }
+
+// ---------- Aus einem Befund heraus bestellen ----------
+// Befund (findings) oder Sichtbefund-Position (inspect) → Bauteil auf die Bestellliste desselben Motors
+// (Blatt „Ersatzteile / Bestellliste“ wird bei Bedarf angelegt). Verknüpfung über item.src, Fotos werden kopiert.
+// Herkunft eines Bauteils (aus Befund bestellt) mit Sprung zum Blatt
+function partSrcHtml(order, it) {
+  if (!it.src) return '';
+  const [sheetId, kind, ...rest] = it.src.split('|');
+  const sh = order.sheets.find(s => s.id === sheetId);
+  if (!sh) return '';
+  const where = kind === 'insp' ? rest[1] : ((sh.findings.find(f => f.id === rest[0]) || {}).part || '');
+  return `<button type="button" class="part-src" onclick="openSheet('${sh.id}')">aus Befund: ${escapeHtml(getType(sh.type).label + (where ? ' · ' + where : ''))} ›</button>`;
+}
+
+function partSrcKey(sheet, kind, ref) { return sheet.id + '|' + kind + '|' + ref; }
+
+function findLinkedPart(order, key) {
+  for (const sh of order.sheets) {
+    if (getType(sh.type).special !== 'parts') continue;
+    const i = partItems(sh).findIndex(it => it.src === key);
+    if (i >= 0) return { sheet: sh, index: i };
+  }
+  return null;
+}
+
+// Vorschlag aus der Quelle: { part, pos, reason, photos }
+function partDraft(order, sheet, kind, ref) {
+  const t = getType(sheet.type);
+  if (kind === 'finding') {
+    const f = sheet.findings.find(x => x.id === ref) || {};
+    return { part: f.part || t.label, pos: '', reason: [f.text, f.action].filter(Boolean).join(' – '), photos: f.photos || [] };
+  }
+  const [key, ps] = ref.split('|');
+  const cfg = (t.inspect || []).find(c => c.key === key) || {};
+  const r = (((sheet.data[key] || {}).rows || {})[ps]) || {};
+  return { part: (cfg.title || t.label).replace(/^Sichtbefund\s+/, ''), pos: ps, reason: (r.tags || []).concat(r.note ? [r.note] : []).join(', '), photos: r.photos || [] };
+}
+
+// Knopf im Befund / in der Position
+function orderPartBtnHtml(order, sheet, kind, ref) {
+  const linked = findLinkedPart(order, partSrcKey(sheet, kind, ref));
+  if (linked) {
+    const it = partItems(linked.sheet)[linked.index];
+    return `<button type="button" class="order-part-btn linked" onclick="openSheet('${linked.sheet.id}')">🛒 Auf der Bestellliste · ${escapeHtml(partStatus(it.status).label)}</button>`;
+  }
+  return `<button type="button" class="order-part-btn" onclick="openOrderPart('${kind}', '${escapeHtml(ref)}')">🛒 Teil bestellen</button>`;
+}
+
+function openOrderPart(kind, ref) {
+  const order = getActiveOrder(), sheet = getActiveSheet();
+  if (!order || !sheet) return;
+  if (kind === 'finding') {
+    // ältere Befunde ohne ID: Index als Verweis → ID vergeben
+    const f = sheet.findings[Number(ref)] && !sheet.findings.some(x => x.id === ref) ? sheet.findings[Number(ref)] : null;
+    if (f && !f.id) { f.id = uid(); ref = f.id; touchSheet(sheet); }
+  }
+  const d = partDraft(order, sheet, kind, ref);
+  const multi = order.engines.length > 1;
+  openModal(`
+    <h2 class="modal-title">Auf die Bestellliste</h2>
+    <p class="modal-text muted">Kommt auf das Blatt „Ersatzteile / Bestellliste“${multi ? ' von <b>' + escapeHtml(engineLabel(order, sheet.engine || 0)) + '</b>' : ''} – wird angelegt, falls es noch fehlt.</p>
+    <label class="field"><span>Bauteil</span><input type="text" id="op-part" value="${escapeHtml(d.part)}" list="dl-parts" autocomplete="off"></label>
+    <div class="grid-2">
+      <label class="field"><span>Position</span><input type="text" id="op-pos" value="${escapeHtml(d.pos)}" autocomplete="off"></label>
+      <label class="field"><span>Menge</span><input type="text" id="op-qty" value="1" inputmode="numeric" autocomplete="off"></label>
+    </div>
+    <label class="field"><span>Teile-Nr. / Typ (optional)</span><input type="text" id="op-no" autocomplete="off"></label>
+    <label class="field"><span>Schaden / Grund</span><textarea id="op-reason" rows="2">${escapeHtml(d.reason)}</textarea></label>
+    <div class="field"><span>Status</span>
+      <div class="seg" id="op-status">${PART_STATUS.slice(0, 2).map((st, i) => `<button type="button" class="${i === 0 ? 'on' : ''}" data-v="${st.v}" onclick="this.parentNode.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === this))">${escapeHtml(st.label)}</button>`).join('')}</div>
+    </div>
+    ${d.photos.length ? `<label class="check"><input type="checkbox" id="op-photos" checked> ${d.photos.length === 1 ? 'Foto' : d.photos.length + ' Fotos'} mit übernehmen</label>` : ''}
+    <datalist id="dl-parts">${PART_SUGGEST.map(x => `<option value="${escapeHtml(x)}">`).join('')}</datalist>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Abbrechen</button>
+      <button class="btn btn-primary" onclick="confirmOrderPart('${kind}', '${escapeHtml(ref)}')">Auf die Liste</button>
+    </div>`);
+}
+
+async function confirmOrderPart(kind, ref) {
+  const order = getActiveOrder(), sheet = getActiveSheet();
+  if (!order || !sheet) return;
+  const val = id => (document.getElementById(id) || {}).value || '';
+  const statusBtn = document.querySelector('#op-status button.on');
+  const withPhotos = !!(document.getElementById('op-photos') || {}).checked;
+  const d = partDraft(order, sheet, kind, ref);
+  const item = { id: uid(), part: val('op-part').trim(), pos: val('op-pos').trim(), qty: val('op-qty').trim() || '1', partNo: val('op-no').trim(),
+    reason: val('op-reason').trim(), status: statusBtn ? statusBtn.dataset.v : 'order', photos: [], src: partSrcKey(sheet, kind, ref) };
+  closeModal();
+  // Fotos kopieren (eigene Datei), damit Löschen auf einer Seite die andere nicht trifft
+  if (withPhotos) for (const id of d.photos) {
+    try { const blob = await getFile(id); if (blob) { const nid = 'ph_' + uid(); await saveFile(nid, blob); item.photos.push(nid); } } catch (e) { /* Foto fehlt → weglassen */ }
+  }
+  const engine = sheet.engine || 0;
+  let list = order.sheets.filter(s => getType(s.type).special === 'parts' && (s.engine || 0) === engine).pop();
+  const created = !list;
+  if (!list) list = createSheet(order, 'parts', null, engine);
+  if (!Array.isArray(list.data.items)) list.data.items = [];
+  list.data.items.push(item);
+  list.updated = new Date().toISOString();
+  touchOrder(order);
+  saveData(true);
+  renderSheet();
+  showToast((created ? 'Bestellliste angelegt – ' : '') + `„${item.part || 'Bauteil'}“ steht auf der Bestellliste`, { label: 'Ansehen', fn: () => openSheet(list.id) });
+}
+
+Object.assign(window, { openOrderPart, confirmOrderPart });
 
 Object.assign(window, { addPart, removePart, nozzleChip, nozzleAllOk, headNoDamage, nozzleRename, nozzleSetCount, nozzleRemove, nozzleSuggest });
 
