@@ -916,6 +916,7 @@ details.collapse[open] > summary::after { content: '▴'; }
 .paper-doc .pr-info th small { display: block; font-size: 8pt; }
 .paper-doc .pr-info th .pr-unit { margin-left: 8pt; }
 .paper-doc .pr-info tr.val td { width: 25%; border-top: 0; height: 20pt; font-size: 11pt; padding: 1pt 4pt 3pt; vertical-align: bottom; }
+.paper-doc .pr-info tr.val td.multi { white-space: pre-line; font-size: 9pt; line-height: 1.25; }
 .paper-doc .pr-info tr.val td small { display: block; font-size: 8pt; }
 .pr-extra { display: flex; flex-wrap: wrap; gap: 3pt 14pt; font-size: 8.5pt; border: .5pt solid #000; padding: 3pt 5pt; margin: -6pt 0 8pt; border-top: 0; }
 .pr-block { margin-bottom: 9pt; }

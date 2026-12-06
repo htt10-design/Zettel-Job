@@ -26,10 +26,14 @@ function labelCell(de, en) {
 }
 
 function printHeadHtml(order, sheet, title, engines) {
-  // engines: mehrere Motor-Indizes (zusammengefasste Bestellliste) → Angaben aller Motoren
+  // engines: mehrere Motor-Indizes (zusammengefasste Bestellliste) → Angaben aller Motoren;
+  // ohne Blatt (Befundbericht, Deckblatt) gelten alle Motoren des Auftrags
+  if (!sheet && !engines && order.engines.length > 1) engines = order.engines.map((x, i) => i);
   const e = engines && engines.length > 1 ? mergedEngineHead(order, engines)
     : sheet ? order.engines[sheet.engine || 0] || {} : order.engines[0] || {};
-  const power = [e.power ? e.power + ' kW' : '', e.rpm ? e.rpm + ' 1/min' : ''].filter(Boolean).join(' / ');
+  const power = e.powerText != null ? e.powerText : [e.power ? e.power + ' kW' : '', e.rpm ? e.rpm + ' 1/min' : ''].filter(Boolean).join(' / ');
+  // Werte mehrerer Motoren stehen untereinander (eine Zeile je Motor)
+  const val = v => `<td${/\n/.test(v || '') ? ' class="multi"' : ''}>${escapeHtml(v || '')}</td>`;
   const cust = `${escapeHtml(order.customer || '')}${order.vessel ? `<small>${escapeHtml(order.vessel)}</small>` : ''}`;
   // Zusätzliche Angaben (nur wenn vorhanden) in einer schmalen Zeile
   const info = [];
@@ -55,7 +59,7 @@ function printHeadHtml(order, sheet, title, engines) {
       <tr>${labelCell('Auftraggeber', 'client')}${labelCell('Auftrags-Nr.', 'order-no')}${labelCell('Neubau-Nr.', 'shipbuilt-no')}${labelCell('Klassifikation', 'classification')}</tr>
       <tr class="val"><td>${cust}</td><td>${escapeHtml(order.orderNo || '')}</td><td>${escapeHtml(order.newbuild || '')}</td><td>${escapeHtml(order.classification || '')}</td></tr>
       <tr>${labelCell('Motorfabrikat', 'manufacturer of engine')}${labelCell('Motortyp', 'engine-type')}${labelCell('Motornr.', 'engine-no')}<th><b>Leistung <span class="pr-unit">KW/min-1</span></b><small>engine continous power</small></th></tr>
-      <tr class="val"><td>${escapeHtml(e.make || '')}</td><td>${escapeHtml(e.model || '')}</td><td>${escapeHtml(e.number || '')}</td><td>${escapeHtml(power)}</td></tr>
+      <tr class="val">${val(e.make)}${val(e.model)}${val(e.number)}${val(power)}</tr>
     </table>
     ${infoHtml ? `<div class="pr-extra">${infoHtml}</div>` : ''}`;
 }
@@ -513,10 +517,9 @@ async function printSheets(sheets, opts = {}) {
 // Kopfangaben mehrerer Motoren: gleiche Werte einmal, verschiedene als „BB: … / SB: …“
 function mergedEngineHead(order, idx) {
   const out = {};
-  ['make', 'model', 'number', 'power', 'rpm'].forEach(k => {
-    const vals = idx.map(i => (order.engines[i] || {})[k] || '');
-    out[k] = new Set(vals).size === 1 ? vals[0] : idx.map((i, n) => vals[n] ? engineLabel(order, i) + ': ' + vals[n] : '').filter(Boolean).join(' / ');
-  });
+  const merge = vals => new Set(vals).size === 1 ? vals[0] : idx.map((i, n) => vals[n] ? engineLabel(order, i) + ': ' + vals[n] : '').filter(Boolean).join('\n');
+  ['make', 'model', 'number'].forEach(k => { out[k] = merge(idx.map(i => (order.engines[i] || {})[k] || '')); });
+  out.powerText = merge(idx.map(i => { const e = order.engines[i] || {}; return [e.power ? e.power + ' kW' : '', e.rpm ? e.rpm + ' 1/min' : ''].filter(Boolean).join(' / '); }));
   return out;
 }
 
