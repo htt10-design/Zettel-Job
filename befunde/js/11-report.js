@@ -212,6 +212,25 @@ function printReportFromDialog() {
 }
 
 // ---------- Druck ----------
+// Feste Reihenfolge der Blätter im Bericht – bei jedem Motor gleich: Seriennummern, Allgemeines Befundblatt,
+// dann die Prüfungen in der Reihenfolge des Katalogs (SHEET_TYPES), Bestellliste zum Schluss;
+// Paare Eingang vor Ausgang, sonst Reihenfolge im Auftrag
+const REPORT_FIRST = ['serials', 'general'];
+const REPORT_LAST = ['parts'];
+function reportSheets(order) {
+  const rank = sh => {
+    const id = sh.type;
+    if (REPORT_FIRST.includes(id)) return REPORT_FIRST.indexOf(id);
+    if (REPORT_LAST.includes(id)) return 1000 + REPORT_LAST.indexOf(id);
+    const i = SHEET_TYPES.findIndex(t => t.id === id);
+    return 10 + (i < 0 ? 900 : i);
+  };
+  const stage = sh => (sh.data && sh.data.stage === 'out' ? 1 : 0);
+  return order.sheets.map((sh, i) => [sh, i])
+    .sort((a, b) => ((a[0].engine || 0) - (b[0].engine || 0)) || (rank(a[0]) - rank(b[0])) || (stage(a[0]) - stage(b[0])) || a[1] - b[1])
+    .map(x => x[0]);
+}
+
 // Offene Punkte aller Blätter, gruppiert: need = erforderlich, open = offen / zu klären (Bestellliste),
 // watch = beobachten / beim nächsten Mal
 function reportPoints(order, sheets) {
@@ -237,8 +256,8 @@ function reportPoints(order, sheets) {
 function reportHtml(order, opts) {
   const s = appData.settings;
   const multi = order.engines.length > 1;
-  // Blätter nach Motor geordnet (Reihenfolge innerhalb des Motors bleibt)
-  const sheets = order.sheets.map((sh, i) => [sh, i]).sort((a, b) => ((a[0].engine || 0) - (b[0].engine || 0)) || a[1] - b[1]).map(x => x[0]);
+  // Blätter nach Motor und fester Reihenfolge (bei jedem Motor gleich)
+  const sheets = reportSheets(order);
   const withRating = reportShowsRating(order);
   const ratings = sheets.map(sh => sheetHasRating(sh) ? sheetRating(order, sh) : null);
   const overall = order.reportRating || worstRating(ratings.filter(Boolean));
@@ -332,7 +351,7 @@ function reportHtml(order, opts) {
         ${printPhotosHtml(photos.map((p, i) => ({ id: p.id, caption: `Bild ${i + 1}: ${p.caption}` })))}
       </div>` : ''}
 
-      ${opts.attach ? `<p class="pr-text"><b>Anlagen:</b> ${order.sheets.map((sh, i) => `Blatt ${i + 2} ${escapeHtml(printDocTitle(sh))}`).join(' · ')}</p>` : ''}
+      ${opts.attach ? `<p class="pr-text"><b>Anlagen:</b> ${reportSheets(order).map((sh, i) => `Blatt ${i + 2} ${escapeHtml(printDocTitle(sh))}`).join(' · ')}</p>` : ''}
 
       <table class="pr-footbox">
         <colgroup><col style="width:30%"><col style="width:40%"><col></colgroup>
@@ -351,7 +370,7 @@ async function printReport(order, opts = {}) {
   await Promise.all(collectPhotoIds(order).map(id => photoUrl(id)));
   const total = order.sheets.length + 1;
   let html = reportHtml(order, opts);
-  if (opts.attach) html += order.sheets.map((sh, i) => printSheetHtml(order, sh, i + 2, total)).join('');
+  if (opts.attach) html += reportSheets(order).map((sh, i) => printSheetHtml(order, sh, i + 2, total)).join(''); // Anlagen in Berichtsreihenfolge
   const area = document.getElementById('print-area');
   area.innerHTML = printFrame(bfLocalize(html, orderPrintLang(order)));
   await Promise.all([...area.querySelectorAll('img')].map(img => img.complete ? null : new Promise(r => { img.onload = img.onerror = r; })));
@@ -406,7 +425,7 @@ async function renderReportView() {
   if (currentView !== 'report') return;
   const opts = reportViewOpts(order);
   let html = reportHtml(order, opts);
-  if (opts.attach) html += order.sheets.map((sh, i) => printSheetHtml(order, sh, i + 2, order.sheets.length + 1)).join('');
+  if (opts.attach) html += reportSheets(order).map((sh, i) => printSheetHtml(order, sh, i + 2, order.sheets.length + 1)).join('');
   const paper = document.getElementById('paper');
   paper.innerHTML = bfLocalize(html, orderPrintLang(order));
   // Seiten auf Bildschirmbreite verkleinern (A4 = 794 px)
