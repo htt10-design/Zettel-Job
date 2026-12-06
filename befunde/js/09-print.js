@@ -278,7 +278,7 @@ function specialPrintHtml(order, sheet) {
     const motor = it => multi ? `<td><b>${escapeHtml(engineLabel(order, it.engine || 0))}</b></td>` : '';
     const groups = PART_STATUS.concat([partStatus('')]).map(st => ({ st, list: items.filter(it => (it.status || '') === st.v) })).filter(g => g.list.length);
     const photos = [];
-    items.forEach(it => (it.photos || []).forEach((id, k, arr) => photos.push({ id, caption: `${it.no}${arr.length > 1 ? String.fromCharCode(97 + k) : ''} – ${multi ? engineLabel(order, it.engine || 0) + ' ' : ''}${it.part || 'Bauteil'}${it.pos ? ' (' + it.pos + ')' : ''}` })));
+    items.forEach(it => (it.photos || []).forEach((id, k, arr) => photos.push({ id, caption: `${it.no}${arr.length > 1 ? String.fromCharCode(97 + k) : ''} – ${multi ? engineLabel(order, it.engine || 0) + ' · ' : ''}${it.part || 'Bauteil'}${it.pos ? ' (' + it.pos + ')' : ''}` })));
     const cols = multi ? '<col style="width:5%"><col style="width:9%"><col style="width:18%"><col style="width:7%"><col style="width:7%"><col style="width:15%"><col><col style="width:12%">'
       : '<col style="width:5%"><col style="width:20%"><col style="width:8%"><col style="width:7%"><col style="width:16%"><col><col style="width:13%">';
     const n = multi ? 8 : 7;

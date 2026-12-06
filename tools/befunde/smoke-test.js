@@ -474,8 +474,31 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
       await page.emulateMedia({ media: 'screen' });
     }
 
+    // Prüfhilfe: alle Texte des englischen Drucks ausgeben (DUMP_EN=1)
+    const dumpEn = async name => {
+      if (!process.env.DUMP_EN || label !== 'desktop') return;
+      const texts = await page.evaluate(async () => {
+        const out = new Set();
+        for (const o of appData.orders) {
+        const keep = o.lang; o.lang = 'en';
+        await Promise.all(collectPhotoIds(o).map(id => photoUrl(id)));
+        const html = reportHtml(o, { photos: true, attach: true }) + printCoverHtml(o, o.sheets) + o.sheets.map((s, i) => printSheetHtml(o, s, i + 2, o.sheets.length + 1)).join('');
+        const parts = o.sheets.filter(s => getType(s.type).special === 'parts');
+        const comb = parts.length ? combinedPartsPageHtml(o, combinedPartsSheet(o, parts.concat(parts)), 1, 1) : '';
+        const div = document.createElement('div');
+        div.innerHTML = bfLocalize(html + comb, 'en');
+        o.lang = keep;
+        const w = document.createTreeWalker(div, NodeFilter.SHOW_TEXT);
+        while (w.nextNode()) { const t = w.currentNode.nodeValue.trim(); if (t) out.add(t); }
+        }
+        return [...out];
+      });
+      fs.writeFileSync(path.join(OUT, 'en-texts-' + name + '.txt'), texts.join('\n'));
+    };
+    await dumpEn('test');
     await page.evaluate(() => { createDemoOrder(); });
     await page.waitForSelector('#view-order.active');
+    await dumpEn('demo');
 
     // Englischer Druck je Auftrag (Umschalter im Auftrag)
     await page.click('.lang-card button:has-text("English")');

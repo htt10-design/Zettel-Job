@@ -89,7 +89,9 @@ const BF_EN = {
   'Bauteile': 'Components', 'Bauteil': 'Component', 'Menge': 'Qty', 'Teile-Nr. / Typ': 'Part no. / type', 'Schaden / Grund': 'Damage / reason', 'Status': 'Status',
   'Bestellen': 'To order', 'Klären': 'To clarify', 'Bestellt': 'Ordered', 'Nicht nötig': 'Not required', 'Muss bestellt werden': 'Must be ordered',
   'Noch offen / zu klären': 'Open / to be clarified', 'Bereits bestellt': 'Already ordered', 'Nicht nötig / vorhanden': 'Not required / available', 'ohne Status': 'no status', 'Ohne Status': 'No status',
-  'keine Bauteile erfasst': 'no components recorded', 'keine Eintragungen': 'no entries', 'Neues Bauteil': 'New component',
+  'keine Bauteile erfasst': 'no components recorded', 'Zu klären': 'To clarify', 'äußere Beschädigung': 'external damage',
+  'eingestellt/instandgesetzt': 'adjusted/repaired', 'nur Gehäusebohrung': 'housing bore only', 'nur Gehäusebohrung gemessen': 'housing bore only measured',
+  'Prüföl': 'Test oil', 'Messebenen: Sitz oben (Bund) und Sitz unten (Führung)': 'Measuring levels: upper seat (collar) and lower seat (guide)', 'Messung im OT': 'Measurement at TDC', 'keine Eintragungen': 'no entries', 'Neues Bauteil': 'New component',
   // Allgemeines Befundblatt
   'Allgemeinzustand / Sauberkeit': 'General condition / cleanliness', 'Leckagen Schmieröl': 'Lube oil leaks', 'Leckagen Kühlwasser': 'Cooling water leaks',
   'Leckagen Kraftstoff': 'Fuel leaks', 'Abgasanlage / Isolierung': 'Exhaust system / insulation', 'Turbolader (Spiel, Geräusch)': 'Turbocharger (clearance, noise)',
@@ -117,6 +119,8 @@ const BF_EN = {
   'Fürs nächste Mal:': 'For next time:', 'Keine offenen Punkte.': 'No open items.', 'Prüfungen': 'inspections',
   'erforderlich': 'required', 'offen / zu klären': 'open / to be clarified', 'zu bestellen': 'to be ordered', 'zu klären': 'to be clarified',
   'bestellt, Lieferung offen': 'ordered, delivery pending',
+  'bestellen': 'to order', 'klären': 'to clarify', 'Zu bestellen': 'To order', 'Noch zu klären': 'To be clarified', 'Bereits bestellt': 'Already ordered',
+  'keine Bauteile erfasst': 'no components recorded', 'getauscht': 'replaced', 'Anlagen:': 'Annexes:',
   'Messebenen': 'measuring levels', 'Messpunkte': 'measuring points', 'Messebenen:': 'Measuring levels:',
   // Messmittel
   'Innenmessschraube': 'Inside micrometer', 'Innenmessgerät (Messuhr)': 'Bore gauge (dial indicator)', 'Bügelmessschraube': 'Outside micrometer',
@@ -134,6 +138,18 @@ function bfTrPart(t) {
   let m;
   if ((m = t.match(/^([✓!✗☐☒]\s?)(.+)$/))) { const r = bfTrPart(m[2]); return r == null ? null : m[1] + r; }
   if ((m = t.match(/^Seite (\d+) von (\d+)$/))) return `Page ${m[1]} of ${m[2]}`;
+  if ((m = t.match(/^Blatt (\d+) von (\d+)$/))) return `Sheet ${m[1]} of ${m[2]}`;
+  if ((m = t.match(/^Blatt (\d+) (.+)$/))) return `Sheet ${m[1]} ${bfTr(m[2])}`; // Anlagen: „Blatt 3 Messblatt …“
+  if ((m = t.match(/^Bild (\d+)$/))) return `Picture ${m[1]}`;
+  if ((m = t.match(/^Motor (\d+)$/))) return `Engine ${m[1]}`;
+  if ((m = t.match(/^Prüföl (.+)$/))) return `Test oil ${m[1]}`;
+  // Handlungsbedarf Düsen/Zylinderköpfe: „Einspritzdüsen n.i.O. (Eingang)“, „Zylinderköpfe äußere Beschädigung (Ausgang)“
+  if ((m = t.match(/^(Einspritzdüsen n\.i\.O\.|Zylinderköpfe außer Toleranz|Zylinderköpfe äußere Beschädigung) \((Eingang|Ausgang)\)$/)))
+    return ({ 'Einspritzdüsen n.i.O.': 'Injection nozzles not OK', 'Zylinderköpfe außer Toleranz': 'Cylinder heads out of tolerance', 'Zylinderköpfe äußere Beschädigung': 'Cylinder heads external damage' })[m[1]] + ' (' + BF_EN[m[2]] + ')';
+  if ((m = t.match(/^(\d+) Fotos?$/))) return `${m[1]} photo${m[1] === '1' ? '' : 's'}`;
+  // vorgegebene Positionen im Seriennummern-Blatt: „HD-Pumpe 1“, „ATL 2“, „LLK 1“
+  if ((m = t.match(/^(HD-Pumpe|ATL|LLK) ?(\d+)$/))) return ({ 'HD-Pumpe': 'HP pump', 'ATL': 'TC', 'LLK': 'CAC' })[m[1]] + ' ' + m[2];
+  if ((m = t.match(/^(\d+) Seriennummern? erfasst$/))) return `${m[1]} serial number${m[1] === '1' ? '' : 's'} recorded`;
   if ((m = t.match(/^(\d+) von (\d+)$/))) return `${m[1]} of ${m[2]}`;
   if ((m = t.match(/^(\d+\/\d+) gemessen$/))) return `${m[1]} measured`;
   if ((m = t.match(/^(\d+\/\d+) (Düsen |Köpfe )?geprüft$/))) return `${m[1]} ${m[2] ? (m[2].trim() === 'Düsen' ? 'nozzles ' : 'heads ') : ''}checked`;
@@ -150,12 +166,12 @@ function bfTrPart(t) {
     const rest = bfTrPart(m[2]);
     if (rest != null) return ({ 'Mess- und Befundblatt': 'Measurement and inspection sheet', 'Messblatt': 'Measurement sheet', 'Befundblatt': 'Inspection sheet' })[m[1]] + ' – ' + rest;
   }
-  if ((m = t.match(/^Befundbericht (.+)$/))) return 'Inspection report ' + m[1];
+  if ((m = t.match(/^Befundbericht (.+)$/))) return 'Inspection report ' + bfTr(m[1]); // z.B. „SR26/… · Blatt 1 von 7“
   // „A und B festgestellt“ / „A und B“
   if ((m = t.match(/^(.+) und (.+) festgestellt$/))) { const a = bfTr(m[1]), b = bfTr(m[2]); return `${a} and ${b} found`; }
   if ((m = t.match(/^(.+) und (.+)$/))) { const a = bfTrPart(m[1]), b = bfTrPart(m[2]); if (a != null && b != null) return `${a} and ${b}`; }
   // „Wert-Bezeichnung Zahl …“, z.B. „Nennmaß 170,000 mm“, „Toleranz 170,000 – 170,040 mm“, „Ovalität ≤ 0,030“
-  if ((m = t.match(/^([A-Za-zÄÖÜäöüß. ]+?) ([≤<>≥]?\s?-?[\d.,].*)$/))) { const r = bfTrPart(m[1].trim()); if (r != null) return r + ' ' + m[2]; }
+  if ((m = t.match(/^([A-Za-zÄÖÜäöüß. ]+?) ([≤<>≥]?\s?-?[\d.,][^:|·→]*)$/))) { const r = bfTrPart(m[1].trim()); if (r != null) return r + ' ' + m[2]; }
   // Zusammengesetzt aus zwei bekannten Teilen, z.B. „Gehäuse A quer“, „Endoskopie Zyl. A3“
   const words = /[:·|–,→]/.test(t) ? [] : t.split(' ');
   for (let i = 1; i < words.length; i++) {
