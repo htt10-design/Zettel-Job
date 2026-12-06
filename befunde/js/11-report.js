@@ -119,34 +119,44 @@ function sheetDigest(order, sheet) {
 function sheetState(order, sheet) {
   const prog = sheetProgress(order, sheet);
   if (prog === 'noch leer') return { cls: 'empty', text: 'noch leer' };
-  if (!sheetRating(order, sheet)) return { cls: 'open', text: 'ohne Bewertung' };
+  if (sheetHasRating(sheet) && !sheetRating(order, sheet)) return { cls: 'open', text: 'ohne Bewertung' };
   return { cls: 'done', text: prog };
 }
 
 // ---------- Dialog ----------
+// Gesamtbewertung im Bericht nur auf Wunsch (z.B. bei Grundüberholung uninteressant);
+// ältere Aufträge mit gewählter Bewertung zeigen sie weiter
+function reportShowsRating(order) {
+  return order.reportShowRating != null ? !!order.reportShowRating : !!order.reportRating;
+}
+
 function openReportDialog() {
   const order = getActiveOrder();
   if (!order.sheets.length) { showToast('Noch keine Blätter im Auftrag'); return; }
-  const auto = worstRating(order.sheets.map(s => sheetRating(order, s)).filter(Boolean));
+  const withRating = reportShowsRating(order);
+  const auto = worstRating(order.sheets.map(s => sheetHasRating(s) ? sheetRating(order, s) : null).filter(Boolean));
   const states = order.sheets.map(s => sheetState(order, s));
-  const openCount = states.filter(s => s.cls !== 'done').length;
+  const openCount = states.filter(s => s.cls === 'empty' || (withRating && s.cls !== 'done')).length;
   const r = order.reportRating;
   openModal(`
     <h2 class="modal-title">Befundbericht</h2>
-    <p class="muted small-text">Fasst alle Blätter dieses Auftrags auf wenigen Seiten zusammen – mit Ergebnis je Prüfung, Handlungsbedarf und Empfehlung.</p>
+    <p class="muted small-text">Fasst alle Blätter dieses Auftrags übersichtlich zusammen: was geprüft und festgestellt wurde, was noch gemacht werden muss und was offen ist.</p>
     <div class="modal-sub">Stand der Blätter</div>
     <div class="rep-list">${order.sheets.map((s, i) => `
       <button class="rep-item st-${states[i].cls}" onclick="closeModal();openSheet('${s.id}')">
         <span class="rep-dot"></span>
         <span class="rep-name"><b>${escapeHtml(getType(s.type).label)}</b><small>${escapeHtml(states[i].text)}${order.engines.length > 1 ? ' · ' + escapeHtml(engineLabel(order, s.engine || 0)) : ''}</small></span>
-        ${ratingBadge(sheetRating(order, s), sheetRating(order, s) ? null : '–')}
+        ${sheetHasRating(s) ? ratingBadge(sheetRating(order, s), sheetRating(order, s) ? null : '–') : ''}
       </button>`).join('')}</div>
-    ${openCount ? `<p class="warn-text">⚠️ ${openCount} ${openCount === 1 ? 'Blatt ist' : 'Blätter sind'} noch leer oder ohne Bewertung – antippen zum Ergänzen, oder trotzdem drucken.</p>` : ''}
-    <div class="modal-sub">Gesamtbewertung</div>
+    ${openCount ? `<p class="warn-text">⚠️ ${openCount} ${openCount === 1 ? 'Blatt ist' : 'Blätter sind'} noch leer${withRating ? ' oder ohne Bewertung' : ''} – antippen zum Ergänzen, oder trotzdem drucken.</p>` : ''}
+    <label class="field"><span>Zusammenfassung</span><textarea rows="3" oninput="setReportText('reportSummary', this.value)" placeholder="z.B. Grundüberholung beider Motoren: Zylinderköpfe, Laufbuchsen und Lager geprüft und erneuert.">${escapeHtml(order.reportSummary || '')}</textarea></label>
+    <label class="field"><span>Offene Punkte / fürs nächste Mal</span><textarea rows="3" oninput="setReportText('reportOpen', this.value)" placeholder="z.B. Ladeluftkühler beim nächsten Besuch reinigen, Abgasbalg B-Seite beobachten">${escapeHtml(order.reportOpen || '')}</textarea></label>
+    <label class="field"><span>Empfehlung / weiteres Vorgehen</span><textarea rows="2" oninput="setReportText('reportAdvice', this.value)" placeholder="z.B. nächste Kontrolle in 2.000 Bh">${escapeHtml(order.reportAdvice || '')}</textarea></label>
+    <p class="muted small-text">Handlungsbedarf aus den Blättern (n.i.O., beobachten, Bestellliste) kommt automatisch in den Bericht.</p>
+    <label class="check"><input type="checkbox" id="rep-rating" ${withRating ? 'checked' : ''} onchange="toggleReportRating(this.checked)"> Gesamtbewertung (i.O. / beobachten / n.i.O.) im Bericht zeigen</label>
+    ${withRating ? `
     <div class="rate-seg">${RATINGS.map(x => `<button type="button" class="r-${x.v} ${r === x.v ? 'on' : ''}" onclick="setReportRating('${x.v}')">${escapeHtml(x.label)}</button>`).join('')}</div>
-    <p class="muted small-text">${r ? '' : auto ? 'Automatisch aus den Blättern: ' + escapeHtml(ratingLabel(auto)) : 'Noch keine Bewertung in den Blättern.'}</p>
-    <label class="field"><span>Fazit / Zusammenfassung</span><textarea rows="3" oninput="setReportText('reportSummary', this.value)" placeholder="z.B. Motor in gutem Allgemeinzustand. Laufbuchse A2 außer Toleranz, Rest i.O.">${escapeHtml(order.reportSummary || '')}</textarea></label>
-    <label class="field"><span>Empfehlung / weiteres Vorgehen</span><textarea rows="3" oninput="setReportText('reportAdvice', this.value)" placeholder="z.B. Laufbuchse A2 erneuern, Düsen A1 tauschen, nächste Kontrolle in 2.000 Bh">${escapeHtml(order.reportAdvice || '')}</textarea></label>
+    <p class="muted small-text">${r ? '' : auto ? 'Automatisch aus den Blättern: ' + escapeHtml(ratingLabel(auto)) : 'Noch keine Bewertung in den Blättern.'}</p>` : ''}
     <label class="check"><input type="checkbox" id="rep-photos" ${order.reportPhotos === false ? '' : 'checked'}> Fotodokumentation einfügen</label>
     <label class="check"><input type="checkbox" id="rep-attach" ${order.reportAttach ? 'checked' : ''}> Alle Mess- und Befundblätter als Anlage anhängen</label>
     <div class="modal-actions">
@@ -161,8 +171,25 @@ function setReportText(key, v) {
   touchOrder(order);
 }
 
+// Häkchen Fotos/Anlage vor dem Neuzeichnen des Dialogs übernehmen
+function keepReportChecks(order) {
+  const ph = document.getElementById('rep-photos');
+  const at = document.getElementById('rep-attach');
+  if (ph) order.reportPhotos = ph.checked;
+  if (at) order.reportAttach = at.checked;
+}
+
+function toggleReportRating(on) {
+  const order = getActiveOrder();
+  keepReportChecks(order);
+  order.reportShowRating = !!on;
+  touchOrder(order);
+  openReportDialog();
+}
+
 function setReportRating(v) {
   const order = getActiveOrder();
+  keepReportChecks(order);
   order.reportRating = order.reportRating === v ? null : v;
   touchOrder(order);
   // Dialog neu zeichnen, eingegebene Texte stehen schon im Auftrag
@@ -171,37 +198,59 @@ function setReportRating(v) {
 
 function viewReportFromDialog() {
   const order = getActiveOrder();
-  order.reportPhotos = document.getElementById('rep-photos').checked;
-  order.reportAttach = document.getElementById('rep-attach').checked;
+  keepReportChecks(order);
   touchOrder(order);
   openReportView(order.id, order.reportAttach ? 'all' : 'report');
 }
 
 function printReportFromDialog() {
   const order = getActiveOrder();
-  order.reportPhotos = document.getElementById('rep-photos').checked;
-  order.reportAttach = document.getElementById('rep-attach').checked;
+  keepReportChecks(order);
   touchOrder(order);
   closeModal();
   printReport(order, { photos: order.reportPhotos, attach: order.reportAttach });
 }
 
 // ---------- Druck ----------
+// Offene Punkte aller Blätter, gruppiert: need = erforderlich, open = offen / zu klären (Bestellliste),
+// watch = beobachten / beim nächsten Mal
+function reportPoints(order, sheets) {
+  const pts = { need: [], open: [], watch: [] };
+  sheets.forEach(sh => {
+    const base = { sheet: getType(sh.type).label, eng: sh.engine || 0 };
+    if (getType(sh.type).special === 'parts') {
+      partItems(sh).filter(it => it.part || it.reason).forEach(it => {
+        const text = [it.qty && it.qty !== '1' ? it.qty + '×' : '', it.part, it.pos ? '(' + it.pos + ')' : ''].filter(Boolean).join(' ') + (it.reason ? ' – ' + it.reason : '');
+        if (it.status === 'order') pts.need.push({ ...base, text, tag: 'zu bestellen' });
+        else if (it.status === 'open') pts.open.push({ ...base, text: text + (it.note ? ' – ' + it.note : ''), tag: 'zu klären' });
+        else if (it.status === 'ordered') pts.open.push({ ...base, text, tag: 'bestellt, Lieferung offen' });
+      });
+      // Befunde auf der Bestellliste selbst
+      sh.findings.forEach(f => { if (f.rating === 'bad' || f.rating === 'obs') (f.rating === 'bad' ? pts.need : pts.watch).push({ ...base, text: [f.part, f.text].filter(Boolean).join(': ') + (f.action ? ' → ' + f.action : '') }); });
+      return;
+    }
+    sheetIssues(order, sh).forEach(x => (x.st === 'bad' ? pts.need : pts.watch).push({ ...base, text: x.text }));
+  });
+  return pts;
+}
+
 function reportHtml(order, opts) {
   const s = appData.settings;
-  const sheets = order.sheets;
-  const ratings = sheets.map(sh => sheetRating(order, sh));
+  const multi = order.engines.length > 1;
+  // Blätter nach Motor geordnet (Reihenfolge innerhalb des Motors bleibt)
+  const sheets = order.sheets.map((sh, i) => [sh, i]).sort((a, b) => ((a[0].engine || 0) - (b[0].engine || 0)) || a[1] - b[1]).map(x => x[0]);
+  const withRating = reportShowsRating(order);
+  const ratings = sheets.map(sh => sheetHasRating(sh) ? sheetRating(order, sh) : null);
   const overall = order.reportRating || worstRating(ratings.filter(Boolean));
   const box = v => `<span class="pr-box">${overall === v ? '☒' : '☐'} ${escapeHtml(ratingInfo(v).label)}</span>`;
-  const issues = [];
-  sheets.forEach(sh => sheetIssues(order, sh).forEach(x => issues.push({ ...x, sheet: getType(sh.type).label })));
-  issues.sort((a, b) => (a.st === 'bad' ? 0 : 1) - (b.st === 'bad' ? 0 : 1));
-  const advices = sheets.filter(sh => sh.advice).map(sh => ({ sheet: getType(sh.type).label, text: sh.advice }));
+  const pts = reportPoints(order, sheets);
+  const advices = sheets.filter(sh => sh.advice).map(sh => ({ sheet: getType(sh.type).label, eng: sh.engine || 0, text: sh.advice }));
+  const engTag = i => multi ? `<small class="pr-eng">${escapeHtml(engineLabel(order, i))}</small> ` : '';
 
   // Fotos aller Blätter mit Bildunterschrift
   const photos = [];
   if (opts.photos) sheets.forEach(sh => {
-    const name = getType(sh.type).label;
+    const name = (multi ? engineLabel(order, sh.engine || 0) + ' · ' : '') + getType(sh.type).label;
     sh.findings.forEach(f => (f.photos || []).forEach(id => photos.push({ id, caption: `${name}: ${f.part || 'Befund'}${f.text ? ' – ' + f.text : ''}` })));
     partItems(sh).forEach(it => (it.photos || []).forEach(id => photos.push({ id, caption: `${name}: ${it.part || 'Bauteil'}${it.pos ? ' (' + it.pos + ')' : ''} – ${partStatus(it.status).label}` })));
     if (sh.data.cyl) Object.keys(sh.data.cyl).forEach(p => (sh.data.cyl[p].photos || []).forEach(id => photos.push({ id, caption: `${name} Zyl. ${p}${(sh.data.cyl[p].tags || []).length ? ' – ' + sh.data.cyl[p].tags.slice(0, 2).join(', ') : ''}` })));
@@ -212,57 +261,78 @@ function reportHtml(order, opts) {
   const dates = sheets.map(sh => sh.date).filter(Boolean).sort();
   const period = dates.length ? (dates[0] === dates[dates.length - 1] ? formatDate(dates[0]) : formatDate(dates[0]) + ' – ' + formatDate(dates[dates.length - 1])) : formatDate(order.date);
 
+  // Überblick in Zahlen
+  const fact = (n, label, cls) => `<span class="pr-fact ${n && cls ? cls : ''}"><b>${n}</b> <span>${label}</span></span>`;
+  const facts = `<div class="pr-facts">${fact(sheets.length, sheets.length === 1 ? 'Prüfung' : 'Prüfungen')}${fact(pts.need.length, 'erforderlich', 'st-bad')}${fact(pts.open.length, 'offen / zu klären', 'st-obs')}${fact(pts.watch.length, 'beobachten', 'st-obs')}</div>`;
+
+  // Durchgeführte Prüfungen, bei mehreren Motoren je Motor mit Zwischenzeile
+  const cols = withRating ? 3 : 2;
+  let lastEng = -1;
+  const checkRows = sheets.map((sh, i) => {
+    const eng = sh.engine || 0;
+    let head = '';
+    if (multi && eng !== lastEng) {
+      const e = order.engines[eng] || {};
+      head = `<tr class="pr-group"><th colspan="${cols}">${escapeHtml(engineLabel(order, eng))}<small>${escapeHtml([engineTypeText(e), e.number].filter(Boolean).join(' · '))}</small></th></tr>`;
+      lastEng = eng;
+    }
+    const lines = sheetDigest(order, sh);
+    return head + `<tr><td><b>${escapeHtml(getType(sh.type).label)}</b>${sh.subtitle ? '<br>' + escapeHtml(sh.subtitle) : ''}<br><small>${escapeHtml(formatDate(sh.date))}</small></td>
+      <td>${lines.length ? `<ul class="pr-ul">${lines.map(l => `<li>${escapeHtml(l)}</li>`).join('')}</ul>` : '<i>keine Eintragungen</i>'}</td>
+      ${withRating ? `<td class="${stCls(ratings[i])}">${ratings[i] ? SYM[ratings[i]] + ' ' + escapeHtml(ratingLabel(ratings[i])) : '–'}</td>` : ''}</tr>`;
+  }).join('');
+
+  // Offene Punkte je Gruppe
+  const group = (title, cls, list) => list.length ? `<tr class="pr-group ${cls}"><th colspan="2">${title}</th></tr>` + list.map(x =>
+    `<tr><td>${engTag(x.eng)}${escapeHtml(x.sheet)}</td><td>${escapeHtml(x.text)}${x.tag ? ` <small class="pr-tag">${escapeHtml(x.tag)}</small>` : ''}</td></tr>`).join('') : '';
+  const pointRows = group('Erforderlich', 'g-bad', pts.need) + group('Offen / zu klären', 'g-obs', pts.open) + group('Beobachten / beim nächsten Mal prüfen', 'g-obs', pts.watch);
+  const hasAdvice = order.reportAdvice || advices.length;
+
   return `
     <div class="pr-page pr-report">
       ${printHeadHtml(order, null, 'Befundbericht')}
       <table class="pr-list pr-engines">
         ${engRows}
-        <tr><th>Prüfzeitraum</th><td>${escapeHtml(period)}</td><th>Ort / Werft</th><td>${escapeHtml(order.location || '')}</td></tr>
+        <tr><th>Zeitraum</th><td>${escapeHtml(period)}</td><th>Ort / Werft</th><td>${escapeHtml(order.location || '')}</td></tr>
         ${order.reason ? `<tr><th>Anlass / Auftrag</th><td colspan="3" class="pre">${escapeHtml(order.reason)}</td></tr>` : ''}
       </table>
 
       <div class="pr-block">
-        <div class="pr-block-head"><span>1. Ergebnis</span><span class="pr-rating">${box('ok')} ${box('obs')} ${box('bad')}</span></div>
-        <div class="pr-text pre">${escapeHtml(order.reportSummary || '')}${order.reportSummary ? '' : '<span class="pr-none">' + escapeHtml(issues.length ? `${issues.filter(x => x.st === 'bad').length}× n.i.O. und ${issues.filter(x => x.st === 'obs').length}× beobachten festgestellt – Einzelheiten siehe unten.` : 'Keine Auffälligkeiten festgestellt.') + '</span>'}</div>
+        <div class="pr-block-head"><span>Zusammenfassung</span>${withRating ? `<span class="pr-rating">${box('ok')} ${box('obs')} ${box('bad')}</span>` : ''}</div>
+        <div class="pr-text">${order.reportSummary ? `<div class="pre">${escapeHtml(order.reportSummary)}</div>` : ''}${facts}</div>
       </div>
 
       <div class="pr-block">
-        <div class="pr-block-head"><span>2. Durchgeführte Prüfungen und Ergebnisse</span></div>
-        <table class="pr-list"><colgroup><col style="width:5%"><col style="width:22%"><col><col style="width:14%"></colgroup>
-          <thead><tr><th>Nr.</th><th>Prüfung</th><th>Ergebnis</th><th>Bewertung</th></tr></thead>
-          <tbody>${sheets.map((sh, i) => {
-            const lines = sheetDigest(order, sh);
-            return `<tr><td>2.${i + 1}</td><td><b>${escapeHtml(getType(sh.type).label)}</b>${sh.subtitle ? '<br>' + escapeHtml(sh.subtitle) : ''}<br><small>${escapeHtml(sheetKindText(sh))} · ${escapeHtml(formatDate(sh.date))}${order.engines.length > 1 ? ' · ' + escapeHtml(engineLabel(order, sh.engine || 0)) : ''}</small></td>
-              <td>${lines.length ? `<ul class="pr-ul">${lines.map(l => `<li>${escapeHtml(l)}</li>`).join('')}</ul>` : '<i>keine Eintragungen</i>'}</td>
-              <td class="${stCls(ratings[i])}">${ratings[i] ? SYM[ratings[i]] + ' ' + escapeHtml(ratingLabel(ratings[i])) : '–'}</td></tr>`;
-          }).join('')}</tbody>
+        <div class="pr-block-head"><span>Durchgeführte Prüfungen und Feststellungen</span></div>
+        <table class="pr-list pr-checks"><colgroup><col style="width:24%"><col>${withRating ? '<col style="width:14%">' : ''}</colgroup>
+          <thead><tr><th>Prüfung</th><th>Feststellungen</th>${withRating ? '<th>Bewertung</th>' : ''}</tr></thead>
+          <tbody>${checkRows}</tbody>
         </table>
       </div>
 
       <div class="pr-block">
-        <div class="pr-block-head"><span>3. Handlungsbedarf</span><span class="pr-block-sum">${issues.filter(x => x.st === 'bad').length}× n.i.O. · ${issues.filter(x => x.st === 'obs').length}× beobachten</span></div>
-        ${issues.length ? `<table class="pr-list"><colgroup><col style="width:14%"><col style="width:22%"><col></colgroup>
-          <thead><tr><th>Priorität</th><th>Prüfung</th><th>Befund</th></tr></thead><tbody>
-          ${issues.map(x => `<tr><td class="${stCls(x.st)}">${x.st === 'bad' ? SYM.bad + ' n.i.O.' : SYM.obs + ' beobachten'}</td><td>${escapeHtml(x.sheet)}</td><td>${escapeHtml(x.text)}</td></tr>`).join('')}
-        </tbody></table>` : '<p class="pr-text pr-none">Kein Handlungsbedarf.</p>'}
+        <div class="pr-block-head"><span>Offene Punkte und Handlungsbedarf</span></div>
+        ${pointRows ? `<table class="pr-list pr-points"><colgroup><col style="width:26%"><col></colgroup><tbody>${pointRows}</tbody></table>` : ''}
+        ${order.reportOpen ? `<div class="pr-text"><b>Fürs nächste Mal:</b><div class="pre">${escapeHtml(order.reportOpen)}</div></div>` : ''}
+        ${!pointRows && !order.reportOpen ? '<div class="pr-text"><span class="pr-none">Keine offenen Punkte.</span></div>' : ''}
       </div>
 
+      ${hasAdvice ? `
       <div class="pr-block">
-        <div class="pr-block-head"><span>4. Empfehlung / weiteres Vorgehen</span></div>
+        <div class="pr-block-head"><span>Empfehlung / weiteres Vorgehen</span></div>
         <div class="pr-text">
           ${order.reportAdvice ? `<div class="pre">${escapeHtml(order.reportAdvice)}</div>` : ''}
-          ${advices.length ? `<ul class="pr-ul">${advices.map(a => `<li><b>${escapeHtml(a.sheet)}:</b> ${escapeHtml(a.text)}</li>`).join('')}</ul>` : ''}
-          ${!order.reportAdvice && !advices.length ? '<span class="pr-none">–</span>' : ''}
+          ${advices.length ? `<ul class="pr-ul">${advices.map(a => `<li>${engTag(a.eng)}<b>${escapeHtml(a.sheet)}:</b> ${escapeHtml(a.text)}</li>`).join('')}</ul>` : ''}
         </div>
-      </div>
+      </div>` : ''}
 
       ${photos.length ? `
       <div class="pr-block pr-photo-block">
-        <div class="pr-block-head"><span>5. Fotodokumentation</span><span class="pr-block-sum">${photos.length} ${photos.length === 1 ? 'Foto' : 'Fotos'}</span></div>
+        <div class="pr-block-head"><span>Fotodokumentation</span><span class="pr-block-sum">${photos.length} ${photos.length === 1 ? 'Foto' : 'Fotos'}</span></div>
         ${printPhotosHtml(photos.map((p, i) => ({ id: p.id, caption: `Bild ${i + 1}: ${p.caption}` })))}
       </div>` : ''}
 
-      ${opts.attach ? `<p class="pr-text"><b>Anlagen:</b> ${sheets.map((sh, i) => `Blatt ${i + 2} ${escapeHtml(printDocTitle(sh))}`).join(' · ')}</p>` : ''}
+      ${opts.attach ? `<p class="pr-text"><b>Anlagen:</b> ${order.sheets.map((sh, i) => `Blatt ${i + 2} ${escapeHtml(printDocTitle(sh))}`).join(' · ')}</p>` : ''}
 
       <table class="pr-footbox">
         <colgroup><col style="width:30%"><col style="width:40%"><col></colgroup>
@@ -272,7 +342,7 @@ function reportHtml(order, opts) {
           <td><b>Kenntnisnahme Kunde:</b></td>
         </tr>
       </table>
-      <div class="pr-pageno">Befundbericht ${escapeHtml(order.orderNo || '')}${opts.attach ? ` · Blatt 1 von ${sheets.length + 1}` : ''}</div>
+      <div class="pr-pageno">Befundbericht ${escapeHtml(order.orderNo || '')}${opts.attach ? ` · Blatt 1 von ${order.sheets.length + 1}` : ''}</div>
     </div>`;
 }
 
@@ -430,6 +500,6 @@ function openFromLink() {
 }
 
 Object.assign(window, {
-  openReportDialog, setReportText, setReportRating, printReportFromDialog,
+  openReportDialog, setReportText, setReportRating, toggleReportRating, printReportFromDialog,
   viewReportFromDialog, openReportView, setReportViewMode, printReportView, openReportViewMenu, copyReportLink, shareOrder
 });

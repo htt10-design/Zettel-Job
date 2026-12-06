@@ -351,6 +351,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
     // Befundbericht (Zusammenfassung) mit Anlagen
     await page.click('.report-card');
     await page.fill('.modal-card textarea >> nth=0', 'Motor insgesamt in gutem Zustand.');
+    await page.fill('.modal-card textarea >> nth=1', 'Ladeluftkühler beim nächsten Besuch reinigen.');
     await page.check('#rep-attach');
     await page.evaluate(() => { window.__printed = false; });
     await page.click('.modal-actions .btn-primary');
@@ -358,6 +359,11 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
     const rep = await page.evaluate(() => [document.querySelectorAll('#print-area .pr-page').length, document.querySelector('.pr-report').textContent]);
     assert(rep[0] === types.length + PAIRS + 1, `Bericht + ${types.length + PAIRS} Anlagen (${rep[0]})`, errors);
     assert(/außer Toleranz: Zyl\. A2/.test(rep[1]) && /gutem Zustand/.test(rep[1]) && /Handlungsbedarf/.test(rep[1]), 'Bericht enthält Ergebnis, Fazit, Handlungsbedarf', errors);
+    assert(!/\d\. (Ergebnis|Durchgeführte)/.test(rep[1]) && !/Bewertung/.test(rep[1]) && /Erforderlich/.test(rep[1]) && /Fürs nächste Mal:\s*Ladeluftkühler/.test(rep[1]),
+      'Bericht ohne Nummerierung, ohne Bewertung (Standard), mit Gruppen und „Fürs nächste Mal“', errors);
+    const noRate = await page.evaluate(() => [...document.querySelectorAll('#print-area .pr-page')].filter(pg => /Seriennummern|Bestellliste|Ersatzteil/i.test(pg.querySelector('.pr-title, h1, .pr-head')?.textContent || ''))
+      .map(pg => !!pg.querySelector('.pr-footbox .pr-rating')));
+    assert(noRate.length >= 1 && noRate.every(x => !x), 'Seriennummern/Bestellliste ohne Bewertung im Fuß: ' + noRate, errors);
     if (label === 'desktop') {
       await page.emulateMedia({ media: 'print' });
       await page.pdf({ path: path.join(OUT, 'befundbericht.pdf'), format: 'A4', printBackground: true });

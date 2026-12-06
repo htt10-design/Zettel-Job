@@ -111,6 +111,12 @@ const BF_EN = {
   '4. Empfehlung / weiteres Vorgehen': '4. Recommendation / further action', '5. Fotodokumentation': '5. Photo documentation', 'Fotodokumentation': 'Photo documentation',
   'Gesamt:': 'Overall:', 'Checkliste:': 'Checklist:', 'Zylinder:': 'Cylinders:', 'sofort': 'immediately', 'zeitnah': 'soon', 'nächste Wartung': 'next maintenance',
   'Kein Handlungsbedarf festgestellt.': 'No action required.', 'Einzelheiten siehe unten.': 'see details below.', 'Anlage': 'Annex', 'Anlagen': 'Annexes',
+  'Zusammenfassung': 'Summary', 'Durchgeführte Prüfungen und Feststellungen': 'Inspections performed and findings', 'Zeitraum': 'Period',
+  'Offene Punkte und Handlungsbedarf': 'Open items and action required', 'Empfehlung / weiteres Vorgehen': 'Recommendation / further action',
+  'Erforderlich': 'Required', 'Offen / zu klären': 'Open / to be clarified', 'Beobachten / beim nächsten Mal prüfen': 'Monitor / check next time',
+  'Fürs nächste Mal:': 'For next time:', 'Keine offenen Punkte.': 'No open items.', 'Prüfungen': 'inspections',
+  'erforderlich': 'required', 'offen / zu klären': 'open / to be clarified', 'zu bestellen': 'to be ordered', 'zu klären': 'to be clarified',
+  'bestellt, Lieferung offen': 'ordered, delivery pending',
   'Messebenen': 'measuring levels', 'Messpunkte': 'measuring points', 'Messebenen:': 'Measuring levels:',
   // Messmittel
   'Innenmessschraube': 'Inside micrometer', 'Innenmessgerät (Messuhr)': 'Bore gauge (dial indicator)', 'Bügelmessschraube': 'Outside micrometer',

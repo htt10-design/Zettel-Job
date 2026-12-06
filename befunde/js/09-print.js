@@ -313,6 +313,9 @@ function printFrame(html) {
 
 // ---------- Fuß wie SDT-Messblatt ----------
 // Bemerkung / Empfehlung (mit Gesamtbewertung) · Messwerkzeug | Seitenzahl · Datum | Unterschrift | Sonstiges
+// Seriennummern und Bestellliste werden nicht bewertet (kein i.O./n.i.O. im Ausdruck)
+function sheetHasRating(sheet) { return !['serials', 'parts'].includes(getType(sheet.type).special); }
+
 function printFootBlock(order, sheet, idx, total) {
   const r = sheet ? sheetRating(order, sheet) : null;
   const box = v => `<span class="pr-box">${r === v ? '☒' : '☐'} ${escapeHtml(ratingInfo(v).label)}</span>`;
@@ -324,7 +327,7 @@ function printFootBlock(order, sheet, idx, total) {
     <table class="pr-footbox">
       <colgroup><col style="width:22%"><col style="width:42%"><col></colgroup>
       <tr class="pr-remark"><td colspan="3"><b>Bemerkung / Empfehlung:</b>
-        ${sheet ? `<span class="pr-rating">${box('ok')} ${box('obs')} ${box('bad')}</span>` : ''}
+        ${sheet && sheetHasRating(sheet) ? `<span class="pr-rating">${box('ok')} ${box('obs')} ${box('bad')}</span>` : ''}
         <div class="pre">${escapeHtml(remark)}</div></td></tr>
       ${sheet && ['serials', 'parts'].includes(getType(sheet.type).special) // Seriennummern/Bestellliste: kein Messwerkzeug
         ? `<tr class="pr-tool"><td colspan="3"><b>Seitenzahl</b> <span class="pr-pagecount">${idx} von ${total}</span></td></tr>`
@@ -450,7 +453,7 @@ function printCoverHtml(order, sheets) {
   sheets.forEach(s => sheetIssues(order, s).forEach(x => issues.push({ ...x, sheet: getType(s.type).label })));
   issues.sort((a, b) => (a.st === 'bad' ? 0 : 1) - (b.st === 'bad' ? 0 : 1));
   const advice = sheets.filter(s => s.advice).map(s => ({ sheet: getType(s.type).label, text: s.advice }));
-  const all = sheets.map(s => sheetRating(order, s));
+  const all = sheets.map(s => sheetHasRating(s) ? sheetRating(order, s) : null);
   const overall = worstRating(all.filter(Boolean));
   return `
     <div class="pr-page pr-cover">
