@@ -238,6 +238,8 @@ function renderOrder() {
   }).join('');
 
   const ratings = order.sheets.map(s => sheetRating(order, s));
+  // aufgeklappte Bereiche (Auftragsdaten/Motoren) beim Neuzeichnen desselben Auftrags offen lassen
+  const keepOpen = body.dataset.orderId === order.id ? [...body.querySelectorAll('details.collapse')].map(d => d.open) : null;
   body.innerHTML = `
     <div class="order-top card">
       <div class="ot-row">
@@ -303,6 +305,8 @@ function renderOrder() {
       ${order.engines.length < 4 ? `<button class="btn btn-soft" onclick="addEngine()">＋ weiteren Motor</button>` : ''}
     </details>`;
   bindForm(body, () => getActiveOrder(), onOrderChange);
+  if (keepOpen) body.querySelectorAll('details.collapse').forEach((d, k) => { if (k < keepOpen.length) d.open = keepOpen[k]; });
+  body.dataset.orderId = order.id;
 }
 
 function sheetCardHtml(order, s) {
@@ -364,9 +368,30 @@ function onOrderChange(order, el, ev) {
   }
   touchOrder(order);
   if (ev.type === 'change' || ev.type === 'click') {
-    if (el.dataset.rerender || el.dataset.set) renderOrder();
+    if (el.dataset.rerender && ev.type === 'change') rerenderOrderKeepFocus();
+    else if (el.dataset.rerender || el.dataset.set) renderOrder();
     else if (bind === 'orderNo') setTopbarTitle(order.orderNo || 'Auftrag');
   }
+}
+
+// Neu zeichnen nach einem „change“ (z.B. Motortyp → Bauform/Zylinder): der Benutzer ist meist schon
+// ins nächste Feld gewechselt – erst danach neu zeichnen und dieses Feld samt Cursor wieder fokussieren,
+// sonst landet die nächste Eingabe in einem verworfenen Feld
+function rerenderOrderKeepFocus() {
+  setTimeout(() => {
+    if (currentView !== 'order') return;
+    const a = document.activeElement;
+    const bind = a && a.dataset && a.dataset.bind;
+    const pos = a && typeof a.selectionStart === 'number' ? [a.selectionStart, a.selectionEnd] : null;
+    const val = a && 'value' in a ? a.value : null;
+    renderOrder();
+    if (!bind) return;
+    const el = document.querySelector(`#order-body [data-bind="${CSS.escape(bind)}"]`);
+    if (!el) return;
+    if (val != null && el.value !== val && el.tagName !== 'SELECT') el.value = val; // schon Getipptes behalten
+    el.focus();
+    if (pos) try { el.setSelectionRange(pos[0], pos[1]); } catch (e) { /* z.B. type=date */ }
+  }, 0);
 }
 
 function addEngine() {

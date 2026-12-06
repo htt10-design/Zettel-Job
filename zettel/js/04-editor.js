@@ -563,7 +563,7 @@ function handleEditorInput(ev) {
   if (ev.type === 'change' && sheet.type === 'montage' && /^(customer|vessel|country|orderNo|engines\.)/.test(bind)) {
     const before = JSON.stringify([sheet.customer, sheet.vessel, sheet.engines]);
     orderDataChanged(sheet.orderNo);
-    if (JSON.stringify([sheet.customer, sheet.vessel, sheet.engines]) !== before) { renderEditor(true); return; }
+    if (JSON.stringify([sheet.customer, sheet.vessel, sheet.engines]) !== before) { rerenderKeepFocus(() => renderEditor(true), '#editor-body'); return; }
   }
   if (ev.type === 'change' && el.dataset.rerender) { renderEditor(true); return; }
   refreshEditorSums();

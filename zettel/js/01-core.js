@@ -154,7 +154,11 @@ function normalizeSheet(sh) {
 }
 
 // ---------- IndexedDB ----------
+// Eine offene Verbindung behalten: dann startet das Speichern sofort (ohne Warten aufs Öffnen)
+// und geht beim Wechsel in den anderen Bereich nicht verloren
+let dbConn = null;
 function openDb() {
+  if (dbConn) return Promise.resolve(dbConn);
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(ZJ_DB_NAME, 2);
     request.onupgradeneeded = () => {
@@ -162,7 +166,12 @@ function openDb() {
       if (!db.objectStoreNames.contains(ZJ_DB_STORE)) db.createObjectStore(ZJ_DB_STORE);
       if (!db.objectStoreNames.contains(ZJ_DB_FILES)) db.createObjectStore(ZJ_DB_FILES);
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      dbConn = request.result;
+      dbConn.onversionchange = () => { dbConn.close(); dbConn = null; };
+      dbConn.onclose = () => { dbConn = null; };
+      resolve(dbConn);
+    };
     request.onerror = () => reject(request.error);
   });
 }
@@ -215,16 +224,47 @@ function getFile(id) { return fileStore('readonly', st => st.get(id)); }
 function deleteFile(id) { return fileStore('readwrite', st => st.delete(id)); }
 
 // Speichert gebündelt (bei vielen Tastendrücken nicht jedes Mal schreiben)
+let lastWrite = Promise.resolve();
 function saveData(immediate) {
   clearTimeout(saveTimer);
-  if (immediate) return writeData();
-  saveTimer = setTimeout(writeData, 350);
+  if (immediate) { saveTimer = null; return (lastWrite = writeData()); }
+  saveTimer = setTimeout(() => { saveTimer = null; lastWrite = writeData(); }, 350);
 }
 
-// Vor dem Schließen/Wegwechseln ausstehende Änderungen sofort schreiben
+// Vor dem Schließen/Wegwechseln ausstehende Änderungen sofort schreiben; Ergebnis: fertig geschrieben
 function flushSave() {
-  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; writeData(); }
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; lastWrite = writeData(); }
+  return lastWrite;
 }
+
+// Neu zeichnen nach einem „change“: der Benutzer ist meist schon ins nächste Feld gewechselt –
+// erst danach zeichnen und dieses Feld (gleiches data-bind) samt Cursor wieder fokussieren,
+// sonst landet die nächste Eingabe in einem verworfenen Feld
+function rerenderKeepFocus(render, rootSel) {
+  setTimeout(() => {
+    const a = document.activeElement;
+    const root = document.querySelector(rootSel);
+    const bind = a && root && root.contains(a) && a.dataset ? a.dataset.bind : null;
+    const pos = bind && typeof a.selectionStart === 'number' ? [a.selectionStart, a.selectionEnd] : null;
+    const val = bind && 'value' in a ? a.value : null;
+    render();
+    if (!bind) return;
+    const el = document.querySelector(`${rootSel} [data-bind="${CSS.escape(bind)}"]`);
+    if (!el) return;
+    if (val != null && el.value !== val && el.tagName !== 'SELECT') el.value = val;
+    el.focus();
+    if (pos) try { el.setSelectionRange(pos[0], pos[1]); } catch (e) { /* z.B. type=date */ }
+  }, 0);
+}
+
+// In einen anderen Bereich / zur Startseite wechseln: erst Eingabe abschließen und fertig speichern
+async function leavePage(url) {
+  const el = document.activeElement;
+  if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) el.blur();
+  try { await flushSave(); } catch (e) { /* trotzdem wechseln */ }
+  location.href = url;
+}
+window.leavePage = leavePage;
 
 // ---------- Start ----------
 async function initApp() {

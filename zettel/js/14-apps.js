@@ -19,8 +19,7 @@ function befundeUrl(hash) {
 }
 
 function openBefunde(hash) {
-  flushSave();
-  location.href = befundeUrl(hash);
+  leavePage(befundeUrl(hash));
 }
 
 // Befunde-Daten nur lesen (falls die App auf diesem Gerät schon benutzt wurde)

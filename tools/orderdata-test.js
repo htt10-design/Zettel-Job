@@ -143,6 +143,43 @@ const check = (ok, msg) => { if (!ok) errors.push(msg); console.log((ok ? '✓ '
   });
   check(r6 === '|', 'Büro-Gerät verändert keine Zettel: ' + r6);
 
+  // ---------- Bedienung wie echt: eintippen und sofort zur Startseite (Speichern darf nicht verloren gehen) ----------
+  await page.evaluate(async () => {
+    appData.role = 'tech';
+    appData.jobs.push({ id: uid(), orderNo: 'SR26/000400', customer: '', vessel: '', engines: [{}], files: [], status: 'offen', kind: 'montage', assigned: ['Max'], slots: [] });
+    await saveData(true);
+  });
+  await page.goto(base + '/befunde/index.html');
+  await page.waitForFunction(() => typeof appData !== 'undefined' && appData && typeof openNewOrderModal === 'function');
+  await page.evaluate(() => { closeModal && closeModal(); openNewOrderModal(); });
+  await page.waitForSelector('#no-orderno');
+  await page.fill('#no-orderno', '400');
+  await page.fill('#no-customer', 'Reederei West');
+  await page.click('.modal-actions .btn-primary');
+  await page.waitForSelector('[data-bind="engines.0.model"]');
+  await page.fill('[data-bind="vessel"]', 'MS Wal');
+  await page.fill('[data-bind="engines.0.model"]', '16V 4000 M63');
+  await page.fill('[data-bind="engines.0.number"]', '5362001111'); // Feld bleibt aktiv, direkt weg
+  await page.click('#btn-home');
+  await page.waitForURL(u => !/befunde/.test(String(u)));
+  await page.goto(base + '/zettel/index.html');
+  await page.waitForFunction(() => typeof appData !== 'undefined' && appData && appData.jobs.length);
+  await page.waitForFunction(() => { const j = jobForOrder('SR26/000400'); return j && j.engines[0] && j.engines[0].number; }, null, { timeout: 5000 }).catch(() => {});
+  const r8 = await page.evaluate(() => { const j = jobForOrder('SR26/000400'); return [j.customer, j.vessel, j.engines[0].model, j.engines[0].number]; });
+  check(r8.join('|') === 'Reederei West|MS Wal|16V 4000 M63|5362001111', 'Befunde eintippen + sofort Startseite → Stundennachweis-Auftrag komplett: ' + r8);
+
+  // Gegenrichtung: im Auftrag (Stundennachweis) eintippen, sofort weg → Befunde hat es
+  await page.evaluate(() => { closeModal && closeModal(); openJob(jobForOrder('SR26/000400').id, true); });
+  await page.waitForSelector('#job-body [data-bind="engines.0.hours"]');
+  await page.fill('#job-body [data-bind="engines.0.hours"]', '12345');
+  await page.click('#btn-home');
+  await page.waitForURL(u => !/zettel/.test(String(u)));
+  await page.goto(base + '/befunde/index.html');
+  await page.waitForFunction(() => typeof appData !== 'undefined' && appData && appData.orders.length);
+  await page.waitForFunction(() => { const o = appData.orders.find(x => x.orderNo === 'SR26/000400'); return o && o.engines[0].hours; }, null, { timeout: 5000 }).catch(() => {});
+  const r9 = await page.evaluate(() => appData.orders.find(x => x.orderNo === 'SR26/000400').engines[0].hours);
+  check(r9 === '12345', 'Stundennachweis eintippen + sofort Startseite → Befunde hat Betriebsstunden: ' + r9);
+
   await browser.close();
   server.close();
   if (errors.length) { console.error('\nFEHLER:\n' + errors.join('\n')); process.exit(1); }

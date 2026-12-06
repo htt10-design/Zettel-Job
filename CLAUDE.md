@@ -34,6 +34,11 @@ tools/                            Tests (start-test, smoke-test, sync-test; tool
   ohne Groß/Klein): nur leere Felder werden gefüllt, nie überschrieben. Stundennachweis `zettel/js/19-orderdata` (Auftrag ↔ Montagezettel
   ↔ Befunde nur lesend), Befunde `befunde/js/14-orderdata` (← Stundennachweis nur lesend); jeder Bereich schreibt nur in seine eigene DB.
   Läuft beim Start, beim Zurückkehren in die App (`visibilitychange`), nach dem Server-Abgleich und nach Eingaben in Zettel/Auftrag.
+- **Speichern beim Wechseln:** beide Bereiche halten eine offene IndexedDB-Verbindung (`dbConn` in 01-core) und wechseln
+  zur Startseite/in den anderen Bereich nur über `leavePage(url)` (Eingabe abschließen, `await flushSave()`, dann navigieren);
+  `#btn-home` und `openBefunde` nutzen das. Sonst geht die letzte Eingabe (350 ms Verzögerung) beim Wechsel verloren.
+- **Neu zeichnen nach „change“** (z.B. Motortyp, Auftragsdaten-Abgleich) über `rerenderKeepFocus` (zettel 01-core) bzw.
+  `rerenderOrderKeepFocus` (befunde 04-orders): danach das gerade angetippte Feld wieder fokussieren – sonst landet die nächste Eingabe im verworfenen Feld.
 - Neuer Bereich = neuer Ordner + Kachel in index.html + Dateien in `sw.js` `APP_SHELL_FILES` + `register('../sw.js')` + `#btn-home`.
 - Druck: `@page { margin: 0 }` (so druckt Chrome keine Kopf-/Fußzeilen mit Adresse/Datum); Ränder über `printFrame(html)`
   (Tabelle mit thead/tfoot-Abstand, wiederholt sich je Seite) in zettel/06-print `printHtml` und befunde `printSheets`/`printReport`.

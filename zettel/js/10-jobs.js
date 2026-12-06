@@ -759,9 +759,9 @@ function handleJobInput(ev) {
   if (ev.type === 'change' && /^(customer|vessel|country|orderNo|engines\.)/.test(bind)) {
     const before = JSON.stringify([job.customer, job.vessel, job.engines]);
     orderDataChanged(job.orderNo);
-    if (JSON.stringify([job.customer, job.vessel, job.engines]) !== before) { renderJob(); return; }
+    if (JSON.stringify([job.customer, job.vessel, job.engines]) !== before) { rerenderKeepFocus(renderJob, '#job-body'); return; }
   }
-  if (ev.type === 'change' && el.dataset.rerender) renderJob();
+  if (ev.type === 'change' && el.dataset.rerender) rerenderKeepFocus(renderJob, '#job-body');
 }
 
 document.addEventListener('DOMContentLoaded', () => {
