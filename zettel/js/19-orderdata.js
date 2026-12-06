@@ -12,7 +12,8 @@
 const OD_ENGINE_KEYS = ['name', 'make', 'model', 'number'];
 
 const odKey = no => String(no || '').trim().toLowerCase();
-const odNum = v => String(v || '').trim().toLowerCase();
+// Motornummer/Bezeichnung ohne Leerzeichen, Striche, Punkte („5362 001-234“ = „5362001234“)
+const odNum = v => String(v || '').toLowerCase().replace(/[^a-z0-9äöü]/g, '');
 
 // Betriebsstunden als Zahl ("15.120" / "15120 h" / "15120,5" → 15120 / 15120,5)
 function odHours(v) {
@@ -22,17 +23,43 @@ function odHours(v) {
   return isNaN(n) ? null : n;
 }
 
-// Gegenstück eines Motors in einer Liste: gleiche Motornummer, sonst gleiche Position,
-// sofern dort keine andere Motornummer steht. -1 = kein Gegenstück
+// Gegenstück eines Motors in einer Liste: gleiche Motornummer, sonst gleiche Bezeichnung (BB/StB …),
+// sonst gleiche Position, sofern dort keine andere Motornummer steht (Bezeichnungen sind Freitext und sperren nicht). -1 = kein Gegenstück
 function odMatchEngine(list, src, i) {
   const num = odNum(src.number);
   if (num) {
     const j = list.findIndex(e => e && odNum(e.number) === num);
     if (j >= 0) return j;
   }
+  const name = odNum(src.name);
+  if (name) {
+    const j = list.findIndex(e => e && odNum(e.name) === name && (!num || !odNum(e.number)));
+    if (j >= 0) return j;
+  }
   const t = list[i];
   if (t && (!num || !odNum(t.number))) return i;
   return -1;
+}
+
+// Doppelte Motoren (gleiche Motornummer) zusammenlegen – räumt Aufträge auf, bei denen früher
+// durch unterschiedliche Schreibweise der Nummer Motoren doppelt angehängt wurden
+function odDedupeEngines(list) {
+  if (!Array.isArray(list)) return false;
+  let changed = false;
+  for (let a = 0; a < list.length; a++) {
+    const num = odNum(list[a] && list[a].number);
+    if (!num) continue;
+    for (let b = list.length - 1; b > a; b--) {
+      if (odNum(list[b] && list[b].number) !== num) continue;
+      const t = list[a], s = list[b];
+      OD_ENGINE_KEYS.forEach(k => { if (!t[k] && s[k]) t[k] = s[k]; });
+      const hs = odHours(s.hours), ht = odHours(t.hours);
+      if (hs != null && (ht == null || hs > ht)) t.hours = s.hours;
+      list.splice(b, 1);
+      changed = true;
+    }
+  }
+  return changed;
 }
 
 // Leere Motorfelder in target.engines aus der Quelle füllen.
@@ -50,7 +77,9 @@ function odFillEngines(target, source, opts = {}) {
   src.forEach(([s, i]) => {
     let j = odMatchEngine(target.engines, s, i);
     if (j < 0) {
-      if (!opts.grow || target.engines.length >= 4) return;
+      // Nur anhängen, wenn die Quelle mehr Motoren hat – ein Motor, der nicht eindeutig passt
+      // (z.B. abweichende Nummer), wird übersprungen statt doppelt angelegt
+      if (!opts.grow || i < target.engines.length || target.engines.length >= 4) return;
       target.engines.push({ name: '', make: '', model: '', number: '', hours: '' });
       j = target.engines.length - 1;
     }
@@ -79,16 +108,19 @@ function syncOrderData(no) {
   const job = jobForOrder(no);
   const sheets = orderSheets(no); // Montagezettel, älteste zuerst
   const bf = odBefundeOrder(no);
-  // 1) Gesamtstand: Auftrag, dann Zettel (neueste zuerst), dann Befunde
+  // 1) Gesamtstand: Auftrag, dann Zettel (neueste zuerst), dann Befunde.
+  // Für die Motoren zuerst die vollständigen Quellen (mehr Motoren), damit ein Zettel, der nur
+  // einen von zwei Motoren nennt (z.B. nur StB), über die Motornummer richtig zugeordnet wird.
   const info = { customer: '', vessel: '', country: '', engines: [] };
-  [job, ...sheets.slice().reverse(), bf].filter(Boolean).forEach(src => {
+  const filled = x => (x.engines || []).filter(engineHasData).length;
+  [job, ...[...sheets.slice().reverse(), bf].filter(Boolean).map((x, n) => [x, n]).sort((a, b) => (filled(b[0]) - filled(a[0])) || a[1] - b[1]).map(x => x[0])].filter(Boolean).forEach(src => {
     if (!info.customer && src.customer) info.customer = src.customer;
     if (!info.vessel && src.vessel) info.vessel = src.vessel;
     if (!info.country && src.country) info.country = src.country;
     odFillEngines(info, src.engines, { grow: true });
   });
   // Betriebsstunden: höchster bekannter Stand je Motor
-  [job, ...sheets, bf].filter(Boolean).forEach(src => (src.engines || []).forEach((e, i) => {
+  [job, ...sheets, bf].filter(Boolean).forEach(src => (src.engines || []).forEach((e, i, all) => {
     const h = odHours(e && e.hours);
     const j = h == null ? -1 : odMatchEngine(info.engines, e, i);
     if (j < 0) return;
@@ -106,9 +138,10 @@ function syncOrderData(no) {
   };
   // 2) Auftrag: alles Fehlende, Motoren anhängen, Betriebsstunden = höchster Stand
   if (job) {
-    let c = fillHead(job);
+    let c = odDedupeEngines(job.engines);
+    if (fillHead(job)) c = true;
     if (odFillEngines(job, info.engines, { grow: true })) c = true;
-    [...sheets, bf].filter(Boolean).forEach(src => (src.engines || []).forEach((e, i) => {
+    [...sheets, bf].filter(Boolean).forEach(src => (src.engines || []).forEach((e, i, all) => {
       const h = odHours(e && e.hours);
       if (h == null) return;
       const j = odMatchEngine(job.engines, e, i);

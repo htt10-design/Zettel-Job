@@ -108,6 +108,31 @@ const check = (ok, msg) => { if (!ok) errors.push(msg); console.log((ok ? '✓ '
   const r5 = await page.evaluate(() => { const e = jobForOrder('SR26/000301').engines[0]; return [e.make, e.model, e.number, e.hours]; });
   check(r5.join('|') === 'MAN|12V 175D|BF-777|8000', 'Stundennachweis-Auftrag bekommt Motordaten aus Befunde: ' + r5);
 
+  // Gleiche Motornummer in anderer Schreibweise / Zettel nur mit einem Motor → keine doppelten Motoren
+  const r7 = await page.evaluate(() => {
+    appData.role = 'tech';
+    const eng = (x) => Object.assign({ name: '', make: '', model: '', number: '', hours: '' }, x);
+    appData.jobs.push({ id: uid(), orderNo: 'SR26/000302', customer: 'Reederei Süd', vessel: '', engines: [eng({ make: 'MTU', model: '12V 2000' }), eng({ make: 'MTU', model: '12V 2000' })], files: [], status: 'offen', kind: 'montage', assigned: ['Max'], slots: [] });
+    const sh = (date, engines) => normalizeSheet({ id: uid(), type: 'montage', orderNo: 'SR26/000302', worker: 'Max', days: [{ date, entries: [] }], engines });
+    appData.sheets.push(sh('2026-12-05', [eng({ number: '5362 001-234' }), eng({ number: '5362-009999' })]));
+    appData.sheets.push(sh('2026-12-06', [eng({ number: '5362009999', hours: '9100' })])); // nur StB-Motor eingetragen
+    befundeCache = { orders: [{ orderNo: 'SR26/000302', customer: '', vessel: 'MS Hecht', engines: [
+      { name: 'BB-Motor', make: 'MTU', model: '12V 2000', number: '5362001234', hours: '9000' },
+      { name: 'StB-Motor', make: 'MTU', model: '12V 2000', number: '5362009999', hours: '9050' }] }] };
+    syncOrderData('SR26/000302');
+    syncOrderData('SR26/000302');
+    const j = jobForOrder('SR26/000302');
+    // Altbestand: Auftrag mit doppelt angehängten Motoren wird aufgeräumt
+    appData.jobs.push({ id: uid(), orderNo: 'SR26/000303', customer: '', vessel: '', engines: [eng({ number: '111 222' }), eng({ number: '333' }), eng({ number: '111222', hours: '500' }), eng({ number: '333', model: 'X' })], files: [], status: 'offen', kind: 'montage', assigned: [], slots: [] });
+    syncOrderData('SR26/000303');
+    const k = jobForOrder('SR26/000303');
+    return { n: j.engines.length, e: j.engines.map(e => [e.name, e.number, e.hours].join('/')), v: j.vessel, k: k.engines.map(e => [e.number, e.model, e.hours].join('/')) };
+  });
+  check(r7.n === 2 && r7.v === 'MS Hecht', 'abweichende Schreibweise der Motornummer → weiter 2 Motoren: ' + r7.e);
+  check(r7.e[0] === 'BB-Motor/5362 001-234/9000' && r7.e[1] === 'StB-Motor/5362-009999/9100', 'Bezeichnung und höchster BH-Stand je Motor übernommen: ' + r7.e);
+  check(r7.k.join('|') === '111 222//500|333/X/', 'doppelte Motoren im Auftrag zusammengelegt: ' + r7.k);
+  await page.evaluate(() => { befundeCache = null; });
+
   // Büro verändert keine Zettel
   const r6 = await page.evaluate(() => {
     appData.role = 'office';

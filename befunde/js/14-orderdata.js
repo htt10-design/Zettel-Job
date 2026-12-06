@@ -7,7 +7,7 @@
 // =====================================================================
 
 const bfOdKey = no => String(no || '').trim().toLowerCase();
-const bfOdNum = v => String(v || '').trim().toLowerCase();
+const bfOdNum = v => String(v || '').toLowerCase().replace(/[^a-z0-9äöü]/g, '');
 const bfOdHasData = e => !!(e && (e.name || e.make || e.model || e.number || e.hours));
 
 function bfOdHours(v) {
@@ -18,10 +18,16 @@ function bfOdHours(v) {
 }
 
 // Gegenstück: gleiche Motornummer, sonst gleiche Position ohne andere Nummer
+// (gleiche Regeln wie odMatchEngine im Stundennachweis: Nummer, dann Bezeichnung, dann Position)
 function bfOdMatch(list, src, i) {
   const num = bfOdNum(src.number);
   if (num) {
     const j = list.findIndex(e => e && bfOdNum(e.number) === num);
+    if (j >= 0) return j;
+  }
+  const name = bfOdNum(src.name);
+  if (name) {
+    const j = list.findIndex(e => e && bfOdNum(e.name) === name && (!num || !bfOdNum(e.number)));
     if (j >= 0) return j;
   }
   const t = list[i];
@@ -45,7 +51,8 @@ function zettelOrderInfo(data) {
       if (!bfOdHasData(e)) return;
       let j = bfOdMatch(info.engines, e, i);
       if (j < 0) {
-        if (info.engines.length >= 4) return;
+        // nur anhängen, wenn diese Quelle mehr Motoren hat; unklare Motoren nicht doppelt anlegen
+        if (i < info.engines.length || info.engines.length >= 4) return;
         info.engines.push({});
         j = info.engines.length - 1;
       }
@@ -56,8 +63,10 @@ function zettelOrderInfo(data) {
     });
   };
   (data.jobs || []).forEach(j => add(j));
+  // Zettel mit mehr Motoren zuerst (ein Zettel nur für den StB-Motor wird dann über die Nummer zugeordnet), sonst neueste zuerst
+  const filled = s => (s.engines || []).filter(bfOdHasData).length;
   (data.sheets || []).filter(s => s.type === 'montage')
-    .sort((a, b) => String((b.days && b.days[0] && b.days[0].date) || '').localeCompare(String((a.days && a.days[0] && a.days[0].date) || '')))
+    .sort((a, b) => (filled(b) - filled(a)) || String((b.days && b.days[0] && b.days[0].date) || '').localeCompare(String((a.days && a.days[0] && a.days[0].date) || '')))
     .forEach(s => add(s));
   map.forEach(info => { info.engines = info.engines.filter(bfOdHasData); });
   return map;
