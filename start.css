@@ -55,6 +55,8 @@ a.tile:hover { box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow); }
 [data-theme="dark"] .tile-icon { color: #06243b; }
 .tile-icon svg { width: 28px; height: 28px; }
 #tile-befunde .tile-icon { background: #1d8fd1; }
+#tile-mtu .tile-icon { background: #0f6fa8; }
+[data-theme="dark"] #tile-mtu .tile-icon { background: #3d97cf; }
 .tile-body { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
 .tile-body b { font-size: 17px; }
 .tile-body small { color: var(--muted); font-size: 13px; }

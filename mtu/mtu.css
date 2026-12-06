@@ -1,0 +1,55 @@
+/* MTU-Decoder – baut auf ../start.css auf (Farben, Topbar, Karten, Knöpfe) */
+.home-btn { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; background: rgba(255, 255, 255, .22); color: inherit; flex: none; }
+[data-theme="dark"] .home-btn { background: var(--accent-soft); }
+
+.mtu-search .field { display: flex; flex-direction: column; gap: 6px; }
+.mtu-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+.mtu-row { display: flex; gap: 8px; }
+.mtu-row input { flex: 1; min-width: 0; font: inherit; font-size: 17px; font-weight: 600; letter-spacing: .3px; color: inherit;
+  background: var(--surface); border: 1.5px solid var(--border); border-radius: 14px; padding: 12px 14px; }
+.mtu-row input:focus { outline: none; border-color: var(--accent); }
+.mtu-row .btn { flex: none; }
+
+.mtu-picks { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.mtu-picks .pick-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.mtu-picks .pick-title { font-size: 12px; color: var(--muted); font-weight: 700; margin-right: 2px; }
+.pick { font: inherit; font-size: 13px; font-weight: 700; border: 1px solid var(--border); background: var(--surface); color: var(--accent-strong);
+  border-radius: 999px; padding: 5px 11px; cursor: pointer; }
+.pick:hover { border-color: var(--accent); }
+
+/* Ergebniskarte */
+.mtu-card { margin-top: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.mtu-head { padding: 16px 16px 14px; background: var(--accent); color: #fff; }
+[data-theme="dark"] .mtu-head { background: #10243a; color: var(--text); border-bottom: 1px solid var(--border); }
+.mtu-head h2 { margin: 0; font-size: 24px; letter-spacing: .5px; }
+.mtu-head .sub { margin-top: 2px; font-size: 14px; opacity: .9; }
+.mtu-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.mtu-tag { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(255, 255, 255, .2); }
+[data-theme="dark"] .mtu-tag { background: var(--accent-soft); color: var(--accent-strong); }
+
+.mtu-sec { padding: 12px 16px; border-top: 1px solid var(--border); }
+.mtu-sec:first-of-type { border-top: 0; }
+.mtu-sec h3 { margin: 0 0 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); }
+.mtu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 560px) { .mtu-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.mtu-val { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 8px 10px; min-width: 0; }
+.mtu-val small { display: block; font-size: 11.5px; color: var(--muted); font-weight: 600; }
+.mtu-val b { display: block; font-size: 16px; overflow-wrap: anywhere; }
+.mtu-val em { display: block; font-style: normal; font-size: 12px; color: var(--muted); }
+.mtu-val.rw { border-style: dashed; border-color: var(--warn); }
+.rw-pill { display: inline-block; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: .4px; color: var(--warn);
+  border: 1px solid var(--warn); border-radius: 999px; padding: 0 6px; margin-left: 4px; vertical-align: 1px; }
+
+.mtu-rows { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 12px; font-size: 14px; }
+.mtu-rows dt { color: var(--muted); font-weight: 600; }
+.mtu-rows dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 420px) { .mtu-rows { grid-template-columns: 1fr; gap: 0; } .mtu-rows dd { margin-bottom: 8px; } }
+
+.mtu-notes { margin: 0; padding-left: 18px; font-size: 14px; }
+.mtu-notes li { margin-bottom: 4px; }
+.mtu-src { font-size: 12px; color: var(--muted); margin-top: 6px; }
+
+.mtu-error { margin-top: 16px; padding: 14px 16px; border-radius: var(--radius); border: 1px solid var(--warn); background: var(--surface); }
+.mtu-error b { color: var(--warn); }
+
+.mtu-legend { font-size: 12.5px; margin-top: 18px; }

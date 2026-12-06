@@ -11,6 +11,7 @@ manifest.json, icons/             EIN Manifest/Icon für alles (Shortcuts zu den
 404.html                          GitHub Pages: unbekannte/alte Adressen (z.B. vor dem Umbau, Kleinschreibung zettel-job) → passende Stelle der App
 sw.js                             EIN Service Worker für alles (Scope = Wurzel); löscht nur eigene Caches; holt immer mit `cache: 'no-cache'` (Updates sofort, offline aus dem Cache)
 zettel/                           Bereich Zettel-Job (Doku unten)
+mtu/                              MTU-Decoder (Kachel auf der Startseite): Motorbezeichnung → Datenkarte; `mtu-decoder.js` + `mtu-motoren.json` (vom Nutzer geliefert, unverändert), `mtu.js` (Karte `resultCard`, Richtwert = Sicherheit mittel/niedrig oder berechnet), liest `zettel-job`/`befunde` nur lesend (Theme, Motortypen „Aus deinen Aufträgen“), Direktlink `mtu/#12V4000M70`; nutzt `../start.css`
 befunde/                          Bereich Befunde (Doku: befunde/CLAUDE.md; Druck Deutsch/English je Auftrag, 13-lang) – übernommen aus dem Repo htt10-design/befunde
 tools/                            Tests (start-test, smoke-test, sync-test; tools/befunde/ für Befunde), pocketbase/ (Server-Migrationen beider Bereiche)
 ```
@@ -45,7 +46,7 @@ tools/                            Tests (start-test, smoke-test, sync-test; tool
 - Neuer Bereich = neuer Ordner + Kachel in index.html + Dateien in `sw.js` `APP_SHELL_FILES` + `register('../sw.js')` + `#btn-home`.
 - Druck: `@page { margin: 0 }` (so druckt Chrome keine Kopf-/Fußzeilen mit Adresse/Datum); Ränder über `printFrame(html)`
   (Tabelle mit thead/tfoot-Abstand, wiederholt sich je Seite) in zettel/06-print `printHtml` und befunde `printSheets`/`printReport`.
-- **Bei jeder Änderung an index.html / start.* / zettel/* / befunde/* `CACHE_VERSION` in `sw.js` (Wurzel) hochzählen**
+- **Bei jeder Änderung an index.html / start.* / zettel/* / befunde/* / mtu/* `CACHE_VERSION` in `sw.js` (Wurzel) hochzählen**
   und neue Dateien in `APP_SHELL_FILES` eintragen. Die Bereiche haben keinen eigenen sw.js mehr.
 
 ## Prüfen
@@ -60,6 +61,7 @@ node tools/befunde/sync-test.js   # Befunde-Abgleich
 node tools/orderdata-test.js      # Auftragsdaten: Auftrag ↔ Zettel ↔ Befunde
 node tools/orderdata-flows-test.js  # Auftragsdaten über alle Eingabewege (eintippen, wechseln, Korrekturen, Löschen)
 node tools/holiday-test.js        # Feiertage im Einsatzland → Überstunden
+node tools/mtu-test.js            # MTU-Decoder: Karte, Richtwerte, Fehler, Militär, eigene Motortypen
 ```
 Screenshots landen in `.smoke/` (ignoriert).
 

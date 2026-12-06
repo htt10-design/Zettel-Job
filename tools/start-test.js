@@ -40,7 +40,7 @@ const server = http.createServer((req, res) => {
       document.getElementById('todo-card').hidden,
       (await indexedDB.databases()).map(d => d.name).join(',')
     ].join('|'));
-    if (first !== '3|Noch nicht benutzt|true|') errors.push(`${label}: Erststart ${first}`);
+    if (first !== '4|Noch nicht benutzt|true|') errors.push(`${label}: Erststart ${first}`);
 
     // 1b) Wer arbeitet? → Monteur per Name auswählen (vor dem ersten Öffnen des Stundennachweises)
     await page.click('#who');

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#3aa8e6">
+  <title>MTU-Decoder – Service-App</title>
+  <link rel="manifest" href="../manifest.json">
+  <link rel="icon" href="../icons/icon-192.png">
+  <link rel="apple-touch-icon" href="../icons/icon-192.png">
+  <link rel="stylesheet" href="../start.css">
+  <link rel="stylesheet" href="mtu.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="home-btn" id="btn-home" href="../" aria-label="Startseite" title="Service-App Startseite">
+      <svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+    </a>
+    <div class="brand"><span class="brand-text">MTU-Decoder</span></div>
+  </header>
+
+  <main>
+    <form class="mtu-search" id="mtu-form" autocomplete="off">
+      <label class="field">
+        <span class="mtu-label">Motorbezeichnung</span>
+        <span class="mtu-row">
+          <input id="mtu-input" list="mtu-list" placeholder="z. B. 12V4000M70 oder 16V 2000 M96L" autocapitalize="characters" spellcheck="false" enterkeyhint="search">
+          <button class="btn primary" type="submit">Anzeigen</button>
+        </span>
+      </label>
+      <datalist id="mtu-list"></datalist>
+    </form>
+
+    <div class="mtu-picks" id="mtu-picks"></div>
+    <div id="mtu-result"></div>
+
+    <p class="mtu-legend muted" id="mtu-legend"></p>
+  </main>
+
+  <script src="mtu-decoder.js"></script>
+  <script src="mtu.js"></script>
+</body>
+</html>

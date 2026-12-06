@@ -1,9 +1,9 @@
-// Service Worker der Service-App (Startseite + alle Bereiche: zettel/, befunde/)
+// Service Worker der Service-App (Startseite + alle Bereiche: zettel/, befunde/, mtu/)
 //
 // WICHTIG: Bei jeder Änderung an Dateien der App (index.html, start.*, zettel/*, befunde/*)
 // die Versionsnummer hochzählen, sonst bekommen Nutzer die alte Version aus dem Cache.
 // Neue Datei in einem Bereich → hier in APP_SHELL_FILES eintragen.
-const CACHE_VERSION = 'service-app-v73';
+const CACHE_VERSION = 'service-app-v74';
 
 const APP_SHELL_FILES = [
   './',
@@ -55,7 +55,13 @@ const APP_SHELL_FILES = [
   './befunde/js/13-lang.js',
   './befunde/js/14-orderdata.js',
   './befunde/img/sdt-logo.svg',
-  './befunde/icons/icon-192.png'
+  './befunde/icons/icon-192.png',
+  './mtu/',
+  './mtu/index.html',
+  './mtu/mtu.css',
+  './mtu/mtu.js',
+  './mtu/mtu-decoder.js',
+  './mtu/mtu-motoren.json'
 ];
 
 // Beim Installieren immer frisch vom Server laden (nicht aus dem HTTP-Cache)

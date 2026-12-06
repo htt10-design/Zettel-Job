@@ -1,0 +1,2263 @@
+{
+ "meta": {
+  "titel": "MTU-Motordaten für Bezeichnungs-Decoder",
+  "version": "1.0",
+  "stand": "2026-12",
+  "hinweis": "Richtwerte aus Herstellerdatenblättern, mtu-Produktlisten und Yacht-Datenbanken. 'sicherheit' je Modell: hoch = Herstellerquelle, mittel = Händler/Datenbank. Leistungen in bhp wurden mit 1 bhp = 0,7457 kW umgerechnet. Bauzeiträume einzelner Varianten veröffentlicht mtu kaum; die Angaben zur Generation sind Näherungen.",
+  "einheiten": {
+   "leistung_kw": "kW (ISO 3046, ICFN bei Marine)",
+   "drehzahl_rpm": "1/min",
+   "hubraum": "Liter",
+   "bohrung_hub": "mm",
+   "gewicht": "kg trocken"
+  }
+ },
+ "bezeichnungsschema": {
+  "modern": {
+   "muster": "<Zylinder><V|R> <Baureihe> <Anwendung><Segment><Design-Index><Zusatz>",
+   "beispiel": "16V 4000 G63L",
+   "teile": {
+    "Zylinder": "Anzahl Zylinder",
+    "V/R": "V-Motor oder Reihenmotor",
+    "Baureihe": "z. B. 2000, 4000",
+    "Anwendung": "Buchstabe, siehe 'anwendungen'",
+    "Segment": "1. Ziffer: Anwendungssegment (Leistungs-/Einsatzklasse)",
+    "Design-Index": "2. Ziffer: Entwicklungsstand – höher = neuer",
+    "Zusatz": "Buchstaben, siehe 'zusatzbuchstaben'"
+   }
+  },
+  "alt": {
+   "muster": "<Zylinder><V|R> <Baureihe> <TB|TC|TE><Ziffer><Ziffer>",
+   "beispiel": "12V 183 TE94",
+   "teile": {
+    "TB/TC/TE": "Turbo mit Ladeluftkühlung (Varianten der Ladeluftkühlung)",
+    "1. Ziffer": "Anwendung/Leistungsklasse (z. B. 9 = Yacht hohe Leistung, 1–3 = Aggregat/Industrie)",
+    "2. Ziffer": "Entwicklungsstand"
+   },
+   "hinweis": "Bei alten Baureihen ergibt sich der Name aus dem Hubraum pro Zylinder (183 = 1,83 l, 396 = 3,96 l, 956 = 9,56 l, 1163 = 11,63 l)."
+  }
+ },
+ "anwendungen": {
+  "G": {
+   "name": "Stromaggregat (Gendrive)",
+   "beschreibung": "Generatorantrieb, Notstrom, Dauerstrom, Rechenzentren"
+  },
+  "M": {
+   "name": "Marine / Yacht",
+   "beschreibung": "Schiffsantrieb für Yachten, Fähren, Arbeits- und Marineschiffe"
+  },
+  "R": {
+   "name": "Bahn (Rail)",
+   "beschreibung": "Lokomotiven und Triebwagen"
+  },
+  "C": {
+   "name": "Industrie / Bau / Landtechnik / Bergbau",
+   "beschreibung": "Construction & Industry, z. B. Muldenkipper"
+  },
+  "S": {
+   "name": "Öl & Gas / Sonderanwendung",
+   "beschreibung": "z. B. Frac-Pumpen (4000 S83)"
+  },
+  "P": {
+   "name": "Pumpenantrieb Öl & Gas",
+   "beschreibung": "z. B. 16V 4000 P83"
+  },
+  "U": {
+   "name": "U-Boot / Unterwasser (vermutlich)",
+   "beschreibung": "z. B. 12V 4000 U83 – Bedeutung nicht sicher belegt"
+  },
+  "L": {
+   "name": "Gasmotor (BHKW)",
+   "beschreibung": "Series 4000 L32/L62/L64, Erdgas/Biogas"
+  },
+  "B": {
+   "name": "Gasmotor / Sonder (1600 B-Varianten)",
+   "beschreibung": "Bedeutung nicht sicher belegt"
+  }
+ },
+ "zusatzbuchstaben": {
+  "L": "Höhere Leistungsauslegung (bei Marine: z. B. M63L > M63, M73L > M73, M93L > M93). Bei Aggregaten Unterversion/Emissionsauslegung.",
+  "R": "Reduzierte Leistung (bei Marine: z. B. M53R < M53, M63R < M63)",
+  "X": "Leistungsgesteigerte Variante (z. B. 12V 2000 M96X)",
+  "Z": "Neueste Ausbaustufe mit mehr Hubraum (12V 2000 M96Z, +4,5 % Hubraum)",
+  "F": "Bei Series-1600-Aggregaten: 50 Hz / 1500 rpm. Bei anderen Baureihen Unterversion (Bedeutung nicht sicher belegt)",
+  "S": "Bei Series-1600-Aggregaten: 60 Hz / 1800 rpm. Bei anderen Baureihen Unterversion (Bedeutung nicht sicher belegt)",
+  "E": "Emissionsoptimierte Unterversion (vermutlich)",
+  "N": "Unterversion (Bedeutung nicht belegt)",
+  "B": "Ältere 4000-Marinebezeichnung (Bedeutung nicht belegt)"
+ },
+ "anwendungsgruppen": {
+  "1A": "Schiffe mit unbegrenztem Dauerbetrieb (Ø-Last 70–80 %)",
+  "1B": "Schnelle Schiffe mit hohem Lastfaktor (Ø-Last 60–80 %, ca. 5000 h/Jahr)",
+  "1D": "Schnelle Schiffe mit wechselnder Last (Ø-Last ≤ 60 %)",
+  "1DS": "Schnelle Schiffe mit niedrigem Lastfaktor, Yachten (ca. 1500 h/Jahr, keine Überlast)",
+  "3A": "Aggregat Dauerleistung (Continuous)",
+  "3B": "Aggregat Prime Power",
+  "3C": "Aggregat Prime limited / Kernkraftwerk-Notstrom",
+  "3D": "Aggregat Notstrom (Standby)",
+  "3E": "Aggregat Notstrom mit Überlast",
+  "3F": "Aggregat Rechenzentrum Dauerleistung",
+  "3G": "Aggregat Netzstabilisierung",
+  "3H": "Aggregat Mission Critical"
+ },
+ "baureihen": {
+  "1600": {
+   "name": "Series 1600",
+   "hersteller": "MTU / Rolls-Royce Power Systems",
+   "basis": "MTU-Eigenentwicklung",
+   "bauzeitraum": {
+    "von": 2009,
+    "bis": null,
+    "text": "seit 2009 (Auslieferung ab Herbst 2009)"
+   },
+   "status": "in Produktion",
+   "status_detail": "Neue Generation 12V1600 Gx1: 60 Hz seit Ende 2023, 50 Hz seit 2025 (bis zu 49 % mehr Leistung)",
+   "bauform": "V 90°",
+   "zylinder": [
+    6,
+    8,
+    10,
+    12
+   ],
+   "generationen": [
+    {
+     "id": "1600 (1. Gen.)",
+     "designIndex": null,
+     "bohrung_mm": 122,
+     "hub_mm": 150,
+     "hubraum_zyl_l": 1.75,
+     "bauzeitraum": "2009–2023",
+     "merkmale": "270–730 kW; auch 6R und 8V als Aggregatmotor"
+    },
+    {
+     "id": "1600 Gx1",
+     "designIndex": null,
+     "bohrung_mm": null,
+     "hub_mm": null,
+     "hubraum_zyl_l": null,
+     "bauzeitraum": "seit 2023",
+     "merkmale": "+7 % Hubraum, verstärkte Kolben, bis ca. 996 kWm; HVO-zugelassen"
+    }
+   ],
+   "ausfuehrungen": [
+    "G",
+    "R",
+    "C",
+    "B"
+   ],
+   "leistungsbereich_kw": [
+    200,
+    1000
+   ],
+   "einsatz": "Stromaggregate, Triebwagen, früher Bau- und Industriemaschinen",
+   "besonderheiten": "Kleinste von MTU selbst entwickelte Baureihe. Bei Aggregaten bedeutet die Endung F = 50 Hz / 1500 rpm, S = 60 Hz / 1800 rpm (z. B. 12V 1600 G20F)."
+  },
+  "2000": {
+   "name": "Series 2000",
+   "hersteller": "MTU / Rolls-Royce Power Systems",
+   "basis": "MTU-Eigenentwicklung, Nachfolger der Baureihe 183",
+   "bauzeitraum": {
+    "von": 1996,
+    "bis": null,
+    "text": "seit 1996, sechs Generationen"
+   },
+   "status": "in Produktion",
+   "status_detail": "Aktuell (IMO III, HVO); neueste Variante 12V 2000 M96Z; seit 2025 auch bei MTU Yuchai (China)",
+   "bauform": "V 90°",
+   "zylinder": [
+    8,
+    10,
+    12,
+    16,
+    18
+   ],
+   "generationen": [
+    {
+     "id": "2000 (130er Bohrung)",
+     "designIndex": [
+      0,
+      1,
+      3
+     ],
+     "bohrung_mm": 130,
+     "hub_mm": 150,
+     "hubraum_zyl_l": 1.99,
+     "verdichtung": "15,2:1",
+     "bauzeitraum": "ca. 1996–2008",
+     "merkmale": "z. B. M60, M61, M70, M90, M91, M93; Pumpe-Düse / Einzelpumpen"
+    },
+    {
+     "id": "2000 CR / 06 (135er Bohrung)",
+     "designIndex": [
+      2,
+      4,
+      5,
+      6,
+      7
+     ],
+     "bohrung_mm": 135,
+     "hub_mm": 156,
+     "hubraum_zyl_l": 2.23,
+     "bauzeitraum": "ca. 2004–heute",
+     "merkmale": "Common Rail; z. B. M72, M84, M86, M92, M96, M96L, M97; Industrie 2000-06"
+    }
+   ],
+   "ausfuehrungen": [
+    "G",
+    "M",
+    "C",
+    "R",
+    "S"
+   ],
+   "leistungsbereich_kw": [
+    400,
+    1939
+   ],
+   "einsatz": "Notstrom, Yachten, Arbeitsboote, Fähren, Bergbau, Loks",
+   "besonderheiten": "Einteiliges Grauguss-Kurbelgehäuse, Einzelzylinderköpfe, nasse Laufbuchsen, Vierventiltechnik, Registeraufladung. Über 65.000 Stück gebaut. Industrie/Bergbau 2000-06: 12V 783 kW / 4640 Nm, 16V 970 kW / 5471 Nm bei 2100 rpm. M96/M96L/M96X: bis 12.000 h bis zur Überholung."
+  },
+  "4000": {
+   "name": "Series 4000",
+   "hersteller": "MTU / Rolls-Royce Power Systems",
+   "basis": "MTU-Eigenentwicklung",
+   "bauzeitraum": {
+    "von": 1996,
+    "bis": null,
+    "text": "seit 1996"
+   },
+   "status": "in Produktion",
+   "status_detail": "Aktuell, Bestseller; über 52.000 Stück (Stand 2021); auch bei MTU Yuchai (China)",
+   "bauform": "V 90°",
+   "zylinder": [
+    8,
+    12,
+    16,
+    20
+   ],
+   "generationen": [
+    {
+     "id": "4000-01 (165er Bohrung)",
+     "designIndex": [
+      0,
+      1
+     ],
+     "bohrung_mm": 165,
+     "hub_mm": 190,
+     "hubraum_zyl_l": 4.06,
+     "bauzeitraum": "ca. 1996–2005",
+     "merkmale": "z. B. M60, M61, M70, M71, M90, G61, S01; ca. 170 kW pro Zylinder (Marine)"
+    },
+    {
+     "id": "4000-03 und neuer (170er Bohrung)",
+     "designIndex": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+     ],
+     "bohrung_mm": 170,
+     "hub_mm": 210,
+     "hubraum_zyl_l": 4.77,
+     "verdichtung": "16,4:1 (Aggregat)",
+     "bauzeitraum": "ca. 2004–heute",
+     "merkmale": "z. B. M53, M63, M65, M73, M93, G23, G63, G74, G94, R43, R84, P83, S83; bis 215 kW pro Zylinder"
+    }
+   ],
+   "ausfuehrungen": [
+    "G",
+    "M",
+    "R",
+    "C",
+    "S",
+    "P",
+    "U",
+    "L"
+   ],
+   "leistungsbereich_kw": [
+    700,
+    4300
+   ],
+   "einsatz": "Rechenzentren, Kraftwerke, Schiffe, U-Boote, Muldenkipper, Loks, Öl & Gas (Frac), BHKW",
+   "besonderheiten": "Gesamthubraum: 8V ca. 32–38 l, 12V 48,7/57,2 l, 16V 65,0/76,3 l, 20V 81,2/95,4 l. 20.000–30.000+ h bis zur Überholung. Gasmotor-Variante L32/L62/L64 für BHKW."
+  },
+  "8000": {
+   "name": "Series 8000",
+   "hersteller": "MTU / Rolls-Royce Power Systems",
+   "basis": "MTU-Eigenentwicklung",
+   "bauzeitraum": {
+    "von": 2000,
+    "bis": null,
+    "text": "seit 2000 (20V), 16V seit 2021"
+   },
+   "status": "in Produktion",
+   "status_detail": "Aktuell, mit SCR für IMO III, HVO-zugelassen",
+   "bauform": "V 48°",
+   "zylinder": [
+    16,
+    20
+   ],
+   "generationen": [
+    {
+     "id": "8000",
+     "designIndex": null,
+     "bohrung_mm": 265,
+     "hub_mm": 315,
+     "hubraum_zyl_l": 17.37,
+     "bauzeitraum": "seit 2000",
+     "merkmale": "16V = 278 l, 20V = 347,4 l; 1150 rpm"
+    }
+   ],
+   "ausfuehrungen": [
+    "M"
+   ],
+   "leistungsbereich_kw": [
+    7200,
+    10000
+   ],
+   "einsatz": "Fregatten, Küstenwache, OPVs, schnelle Fähren, große Verdränger-Yachten",
+   "besonderheiten": "Größter MTU-Diesel. 20V: 6645 × 2040 × 3375 mm, 45–50 t trocken. Verbrauch ca. 189–193 g/kWh."
+  },
+  "1163": {
+   "name": "Series 1163",
+   "hersteller": "MTU / Rolls-Royce Power Systems",
+   "basis": "MTU-Eigenentwicklung",
+   "bauzeitraum": {
+    "von": 1975,
+    "bis": null,
+    "text": "seit ca. 1975 (50 Jahre)"
+   },
+   "status": "in Produktion",
+   "status_detail": "Aktuell, IMO III mit SCR, HVO-zugelassen",
+   "bauform": "V",
+   "zylinder": [
+    12,
+    16,
+    20
+   ],
+   "generationen": [
+    {
+     "id": "1163 TB (ältere Bezeichnung)",
+     "designIndex": null,
+     "schema": "alt",
+     "bohrung_mm": 230,
+     "hub_mm": 280,
+     "hubraum_zyl_l": 11.63,
+     "bauzeitraum": "ca. 1975–2010",
+     "merkmale": "z. B. TB73, TB73L, TB93"
+    },
+    {
+     "id": "1163 M (Common Rail)",
+     "designIndex": null,
+     "schema": "modern",
+     "bohrung_mm": 230,
+     "hub_mm": 280,
+     "hubraum_zyl_l": 11.63,
+     "bauzeitraum": "seit ca. 2011",
+     "merkmale": "Common Rail 1800 bar, ADEC; M74, M84, M94"
+    }
+   ],
+   "ausfuehrungen": [
+    "M"
+   ],
+   "leistungsbereich_kw": [
+    3600,
+    7400
+   ],
+   "einsatz": "Fregatten, Korvetten, Patrouillenboote, schnelle Fähren, große Yachten",
+   "besonderheiten": "Name = 11,63 l pro Zylinder. 12V = 139,6 l, 16V = 186,1 l, 20V = 232,7 l. Druckluftstart (40 bar)."
+  },
+  "183": {
+   "name": "Baureihe 183",
+   "hersteller": "MTU",
+   "basis": "Mercedes-Benz OM 400 (8V = OM 442 LA, 12V = OM 444 LA)",
+   "bauzeitraum": {
+    "von": 1985,
+    "bis": 2005,
+    "text": "ca. Mitte 1980er bis Mitte 2000er (Yacht-Hochphase ca. 1995–2005)"
+   },
+   "status": "eingestellt",
+   "status_detail": "Ersetzt durch Series 2000; Teile über mtu und Mercedes-Benz-Industriemotoren",
+   "bauform": "V 90°",
+   "zylinder": [
+    6,
+    8,
+    12
+   ],
+   "generationen": [
+    {
+     "id": "183 V-Motoren",
+     "designIndex": null,
+     "bohrung_mm": 128,
+     "hub_mm": 142,
+     "hubraum_zyl_l": 1.83,
+     "bauzeitraum": "ca. 1985–2005",
+     "merkmale": "8V = 14,6 l, 12V = 21,9 l"
+    },
+    {
+     "id": "6R 183 (Reihe)",
+     "designIndex": null,
+     "bohrung_mm": 128,
+     "hub_mm": 155,
+     "hubraum_zyl_l": 2.0,
+     "bauzeitraum": "ca. 1990–2005",
+     "merkmale": "ca. 12 l, ca. 1200 kg"
+    }
+   ],
+   "ausfuehrungen": [
+    "TE"
+   ],
+   "leistungsbereich_kw": [
+    300,
+    970
+   ],
+   "einsatz": "Yachten, Arbeitsboote, Aggregate, Baumaschinen, Feuerwehr, Militär",
+   "besonderheiten": "Über 10.000 Stück 12V 183 verkauft (Stand 2001) – damals meistverkaufter MTU-Motor. Marine-Varianten TE52/62/72/92/93/94."
+  },
+  "396": {
+   "name": "Baureihe 396",
+   "hersteller": "MTU",
+   "basis": "MTU-Eigenentwicklung",
+   "bauzeitraum": {
+    "von": 1975,
+    "bis": 2005,
+    "text": "ca. 1975 bis Mitte 2000er"
+   },
+   "status": "eingestellt",
+   "status_detail": "Ersetzt durch Series 2000/4000; Service und Teile weiter verfügbar",
+   "bauform": "V",
+   "zylinder": [
+    6,
+    8,
+    12,
+    16
+   ],
+   "generationen": [
+    {
+     "id": "396",
+     "designIndex": null,
+     "bohrung_mm": 165,
+     "hub_mm": 185,
+     "hubraum_zyl_l": 3.96,
+     "bauzeitraum": "ca. 1975–2005",
+     "merkmale": "16V = 63 l"
+    }
+   ],
+   "ausfuehrungen": [
+    "TB",
+    "TC",
+    "TE"
+   ],
+   "leistungsbereich_kw": [
+    500,
+    2500
+   ],
+   "einsatz": "Boote, Yachten, Loks, Notstromaggregate, Militär",
+   "besonderheiten": "16V 396 TE94: 2240 kW bei 2000 rpm (Anwendungsgruppe 1DS), ca. 7 t."
+  },
+  "538": {
+   "name": "Baureihe 538",
+   "hersteller": "MTU",
+   "basis": "MTU",
+   "bauzeitraum": {
+    "von": null,
+    "bis": null,
+    "text": "1970er–1990er (ca.)"
+   },
+   "status": "eingestellt",
+   "status_detail": "Eingestellt",
+   "bauform": "V",
+   "zylinder": [
+    12,
+    16,
+    20
+   ],
+   "generationen": [
+    {
+     "id": "538",
+     "designIndex": null,
+     "bohrung_mm": 185,
+     "hub_mm": 200,
+     "hubraum_zyl_l": 5.38,
+     "bauzeitraum": "ca.",
+     "merkmale": "Werte aus Fachwissen, nicht einzeln belegt"
+    }
+   ],
+   "ausfuehrungen": [
+    "TB"
+   ],
+   "leistungsbereich_kw": [
+    1500,
+    3700
+   ],
+   "einsatz": "Schnellboote, Marine",
+   "besonderheiten": "Hochleistungs-Schiffsdiesel."
+  },
+  "595": {
+   "name": "Baureihe 595",
+   "hersteller": "MTU",
+   "basis": "MTU",
+   "bauzeitraum": {
+    "von": 1990,
+    "bis": 2005,
+    "text": "1990er bis ca. 2005"
+   },
+   "status": "eingestellt",
+   "status_detail": "Ersetzt durch Series 4000 (ca. 10 % weniger Verbrauch)",
+   "bauform": "V",
+   "zylinder": [
+    12,
+    16
+   ],
+   "generationen": [
+    {
+     "id": "595",
+     "designIndex": null,
+     "bohrung_mm": 190,
+     "hub_mm": 210,
+     "hubraum_zyl_l": 5.95,
+     "bauzeitraum": "1990er",
+     "merkmale": "12V ca. 3240 kW, 16V ca. 4320 kW"
+    }
+   ],
+   "ausfuehrungen": [
+    "TE"
+   ],
+   "leistungsbereich_kw": [
+    3200,
+    4320
+   ],
+   "einsatz": "Marine, schnelle Fähren",
+   "besonderheiten": "190 mm Bohrung."
+  },
+  "956": {
+   "name": "Baureihe 956",
+   "hersteller": "MTU",
+   "basis": "MTU",
+   "bauzeitraum": {
+    "von": null,
+    "bis": null,
+    "text": "1970er bis 2000er (ca.)"
+   },
+   "status": "weitgehend eingestellt",
+   "status_detail": "Zuletzt nur noch für Sonderfälle wie Kernkraftwerks-Notstrom angeboten",
+   "bauform": "V",
+   "zylinder": [
+    12,
+    16,
+    20
+   ],
+   "generationen": [
+    {
+     "id": "956",
+     "designIndex": null,
+     "bohrung_mm": 230,
+     "hub_mm": 230,
+     "hubraum_zyl_l": 9.56,
+     "bauzeitraum": "ca.",
+     "merkmale": "Bohrung/Hub aus Fachwissen, nicht einzeln belegt"
+    }
+   ],
+   "ausfuehrungen": [
+    "TB"
+   ],
+   "leistungsbereich_kw": [
+    2000,
+    5000
+   ],
+   "einsatz": "Marine, schnelle Fähren, Kraftwerke, Notstrom",
+   "besonderheiten": "Bezeichnung z. B. 20V 956 TB 34."
+  },
+  "1000-1500": {
+   "name": "Series 1000 / 1100 / 1300 / 1500",
+   "hersteller": "Daimler Truck (Vertrieb bis 07/2024 mtu, seitdem Deutz)",
+   "basis": "Daimler OM 93x / OM 47x",
+   "bauzeitraum": {
+    "von": 2011,
+    "bis": null,
+    "text": "seit ca. 2011"
+   },
+   "status": "in Produktion (Vertrieb Deutz)",
+   "status_detail": "Seit 1.8.2024 Vertrieb und Service über Deutz; Bahn- und Militärversionen bleiben bei Rolls-Royce",
+   "bauform": "Reihe",
+   "zylinder": [
+    4,
+    6
+   ],
+   "generationen": [
+    {
+     "id": "1000–1500",
+     "designIndex": null,
+     "bohrung_mm": null,
+     "hub_mm": null,
+     "hubraum_zyl_l": null,
+     "bauzeitraum": "seit ca. 2011",
+     "merkmale": "1000 = OM 934/936 (5,1/7,7 l), 1100/1300/1500 = OM 470/471/473 (10,7/12,8/15,6 l); EU Stage V seit 2018"
+    }
+   ],
+   "ausfuehrungen": [
+    "C"
+   ],
+   "leistungsbereich_kw": [
+    100,
+    480
+   ],
+   "einsatz": "Bau- und Landmaschinen, Stapler, Dumper",
+   "besonderheiten": "Hubraum-Zuordnung aus Fachwissen, nicht einzeln belegt."
+  }
+ },
+ "militaer": {
+  "MB 873": {
+   "name": "MB 873 Ka-501",
+   "zylinder": 12,
+   "bauform": "V",
+   "hubraum_l": 47.6,
+   "leistung_kw": 1100,
+   "einsatz": "Kampfpanzer Leopard 2",
+   "status": "weiter für Leopard 2 (Neubau/Modernisierung)",
+   "sicherheit": "niedrig"
+  },
+  "MT 881": {
+   "name": "MT 881",
+   "zylinder": "8/12",
+   "bauform": "V",
+   "einsatz": "Schützen-/Kampfpanzer",
+   "status": "aktuell",
+   "sicherheit": "niedrig"
+  },
+  "MT 883": {
+   "name": "MT 883 (EuroPowerPack)",
+   "zylinder": 12,
+   "bauform": "V",
+   "leistung_kw": 1100,
+   "einsatz": "Merkava IV, Leclerc-Export u. a.",
+   "status": "aktuell",
+   "sicherheit": "niedrig"
+  },
+  "MT 890": {
+   "name": "MT 890",
+   "zylinder": 8,
+   "bauform": "V",
+   "einsatz": "Schützenpanzer Puma",
+   "status": "aktuell",
+   "sicherheit": "niedrig"
+  },
+  "MT 892": {
+   "name": "MT 892",
+   "zylinder": 10,
+   "bauform": "V",
+   "einsatz": "Schützenpanzer Puma (Variante)",
+   "status": "aktuell",
+   "sicherheit": "niedrig"
+  }
+ },
+ "modelle": [
+  {
+   "bezeichnung": "8V 2000 M72",
+   "leistung_kw": 720,
+   "leistung_bhp": 966,
+   "drehzahl_rpm": 2250,
+   "anwendungsgruppe": "1B",
+   "quelle": "mtu-solutions.com Yacht-Produktliste",
+   "sicherheit": "hoch",
+   "schluessel": "8V2000M72"
+  },
+  {
+   "bezeichnung": "12V 2000 M72",
+   "leistung_kw": 1080,
+   "leistung_bhp": 1450,
+   "drehzahl_rpm": 2250,
+   "anwendungsgruppe": "1B",
+   "quelle": "mtu-solutions.com Yacht-Produktliste",
+   "sicherheit": "hoch",
+   "schluessel": "12V2000M72"
+  },
+  {
+   "bezeichnung": "16V 2000 M72",
+   "leistung_kw": 1440,
+   "leistung_bhp": 1930,
+   "drehzahl_rpm": 2250,
+   "anwendungsgruppe": "1B",
+   "quelle": "mtu-solutions.com Yacht-Produktliste",
+   "sicherheit": "hoch",
+   "schluessel": "16V2000M72"
+  },
+  {
+   "bezeichnung": "10V 2000 M72",
+   "leistung_kw": 899,
+   "leistung_bhp": 1205,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "10V2000M72"
+  },
+  {
+   "bezeichnung": "8V 2000 M84",
+   "leistung_kw": 810,
+   "leistung_bhp": 1085,
+   "drehzahl_rpm": 2450,
+   "anwendungsgruppe": "1D",
+   "quelle": "mtu-solutions.com Yacht-Produktliste",
+   "sicherheit": "hoch",
+   "schluessel": "8V2000M84"
+  },
+  {
+   "bezeichnung": "10V 2000 M84",
+   "leistung_kw": 1014,
+   "leistung_bhp": 1360,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "10V2000M84"
+  },
+  {
+   "bezeichnung": "12V 2000 M84",
+   "leistung_kw": 1219,
+   "leistung_bhp": 1635,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V2000M84"
+  },
+  {
+   "bezeichnung": "16V 2000 M84",
+   "leistung_kw": 1629,
+   "leistung_bhp": 2185,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V2000M84"
+  },
+  {
+   "bezeichnung": "8V 2000 M84L",
+   "leistung_kw": 895,
+   "leistung_bhp": 1200,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "8V2000M84L"
+  },
+  {
+   "bezeichnung": "12V 2000 M86",
+   "leistung_kw": 1268,
+   "leistung_bhp": 1700,
+   "drehzahl_rpm": 2450,
+   "anwendungsgruppe": "1D",
+   "quelle": "mtu-solutions.com Yacht-Produktliste",
+   "sicherheit": "hoch",
+   "schluessel": "12V2000M86"
+  },
+  {
+   "bezeichnung": "10V 2000 M86",
+   "leistung_kw": 1015,
+   "leistung_bhp": 1361,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "10V2000M86"
+  },
+  {
+   "bezeichnung": "16V 2000 M86",
+   "leistung_kw": 1630,
+   "leistung_bhp": 2186,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V2000M86"
+  },
+  {
+   "bezeichnung": "12V 2000 M87",
+   "leistung_kw": 1268,
+   "leistung_bhp": 1700,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V2000M87"
+  },
+  {
+   "bezeichnung": "16V 2000 M87",
+   "leistung_kw": 1630,
+   "leistung_bhp": 2186,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V2000M87"
+  },
+  {
+   "bezeichnung": "8V 2000 M92",
+   "leistung_kw": 809,
+   "leistung_bhp": 1085,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "8V2000M92"
+  },
+  {
+   "bezeichnung": "10V 2000 M92",
+   "leistung_kw": 1014,
+   "leistung_bhp": 1360,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "10V2000M92"
+  },
+  {
+   "bezeichnung": "12V 2000 M92",
+   "leistung_kw": 1219,
+   "leistung_bhp": 1635,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V2000M92"
+  },
+  {
+   "bezeichnung": "16V 2000 M92",
+   "leistung_kw": 1629,
+   "leistung_bhp": 2185,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V2000M92"
+  },
+  {
+   "bezeichnung": "8V 2000 M94",
+   "leistung_kw": 932,
+   "leistung_bhp": 1250,
+   "drehzahl_rpm": 2450,
+   "anwendungsgruppe": "1DS",
+   "quelle": "mtu-solutions.com Yacht-Produktliste",
+   "sicherheit": "hoch",
+   "schluessel": "8V2000M94"
+  },
+  {
+   "bezeichnung": "10V 2000 M94",
+   "leistung_kw": 1193,
+   "leistung_bhp": 1600,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "10V2000M94"
+  },
+  {
+   "bezeichnung": "12V 2000 M94",
+   "leistung_kw": 1432,
+   "leistung_bhp": 1920,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V2000M94"
+  },
+  {
+   "bezeichnung": "16V 2000 M94",
+   "leistung_kw": 1939,
+   "leistung_bhp": 2600,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V2000M94"
+  },
+  {
+   "bezeichnung": "10V 2000 M96",
+   "leistung_kw": 1120,
+   "leistung_bhp": 1500,
+   "drehzahl_rpm": 2450,
+   "anwendungsgruppe": "1DS",
+   "quelle": "mtu-solutions.com Yacht-Produktliste",
+   "sicherheit": "hoch",
+   "schluessel": "10V2000M96"
+  },
+  {
+   "bezeichnung": "12V 2000 M96",
+   "leistung_kw": 1342,
+   "leistung_bhp": 1800,
+   "drehzahl_rpm": 2450,
+   "anwendungsgruppe": "1DS",
+   "quelle": "mtu-solutions.com Yacht-Produktliste",
+   "sicherheit": "hoch",
+   "schluessel": "12V2000M96"
+  },
+  {
+   "bezeichnung": "16V 2000 M96",
+   "leistung_kw": 1790,
+   "leistung_bhp": 2400,
+   "drehzahl_rpm": 2450,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V2000M96"
+  },
+  {
+   "bezeichnung": "10V 2000 M96L",
+   "leistung_kw": 1193,
+   "leistung_bhp": 1600,
+   "drehzahl_rpm": 2450,
+   "hubraum_gesamt_l": 22.3,
+   "anwendungsgruppe": "1DS",
+   "quelle": "mtu-solutions.com (Sportfischer-Yachten)",
+   "sicherheit": "hoch",
+   "schluessel": "10V2000M96L"
+  },
+  {
+   "bezeichnung": "12V 2000 M96L",
+   "leistung_kw": 1432,
+   "leistung_bhp": 1920,
+   "drehzahl_rpm": 2450,
+   "gewicht_trocken_kg": 2850,
+   "hubraum_gesamt_l": 26.8,
+   "anwendungsgruppe": "1DS",
+   "quelle": "mtu-solutions.com Yacht-Produktliste",
+   "sicherheit": "hoch",
+   "schluessel": "12V2000M96L"
+  },
+  {
+   "bezeichnung": "16V 2000 M96L",
+   "leistung_kw": 1939,
+   "leistung_bhp": 2600,
+   "drehzahl_rpm": 2450,
+   "gewicht_trocken_kg": 3450,
+   "hubraum_gesamt_l": 35.7,
+   "anwendungsgruppe": "1DS",
+   "quelle": "mtu-solutions.com (Sportfischer-Yachten)",
+   "sicherheit": "hoch",
+   "schluessel": "16V2000M96L"
+  },
+  {
+   "bezeichnung": "12V 2000 M96X",
+   "leistung_kw": 1472,
+   "leistung_bhp": 1974,
+   "drehzahl_rpm": 2450,
+   "anwendungsgruppe": "1DS",
+   "quelle": "mtu-solutions.com Yacht-Produktliste",
+   "sicherheit": "hoch",
+   "schluessel": "12V2000M96X"
+  },
+  {
+   "bezeichnung": "12V 2000 M96Z",
+   "leistung_kw": 1634,
+   "leistung_bhp": 2191,
+   "drehzahl_rpm": 2450,
+   "anwendungsgruppe": "1DS",
+   "notiz": "+4,5 % Hubraum durch größere Bohrung, verstärktes Kurbelgehäuse",
+   "quelle": "mtu-solutions.com",
+   "sicherheit": "hoch",
+   "schluessel": "12V2000M96Z"
+  },
+  {
+   "bezeichnung": "12V 2000 M97",
+   "leistung_kw": 1342,
+   "leistung_bhp": 1800,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V2000M97"
+  },
+  {
+   "bezeichnung": "12V 2000 M97L",
+   "leistung_kw": 1432,
+   "leistung_bhp": 1920,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V2000M97L"
+  },
+  {
+   "bezeichnung": "16V 2000 M97",
+   "leistung_kw": 1790,
+   "leistung_bhp": 2400,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V2000M97"
+  },
+  {
+   "bezeichnung": "16V 2000 M97L",
+   "leistung_kw": 1939,
+   "leistung_bhp": 2600,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V2000M97L"
+  },
+  {
+   "bezeichnung": "8V 2000 M93",
+   "leistung_kw": 895,
+   "leistung_bhp": 1200,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "8V2000M93"
+  },
+  {
+   "bezeichnung": "10V 2000 M93",
+   "leistung_kw": 1119,
+   "leistung_bhp": 1500,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "10V2000M93"
+  },
+  {
+   "bezeichnung": "12V 2000 M93",
+   "leistung_kw": 1342,
+   "leistung_bhp": 1800,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V2000M93"
+  },
+  {
+   "bezeichnung": "16V 2000 M93",
+   "leistung_kw": 1790,
+   "leistung_bhp": 2400,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V2000M93"
+  },
+  {
+   "bezeichnung": "8V 2000 M90",
+   "leistung_kw": 671,
+   "leistung_bhp": 900,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "8V2000M90"
+  },
+  {
+   "bezeichnung": "12V 2000 M90",
+   "leistung_kw": 1007,
+   "leistung_bhp": 1350,
+   "gewicht_trocken_kg": 2600,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V2000M90"
+  },
+  {
+   "bezeichnung": "16V 2000 M90",
+   "leistung_kw": 1342,
+   "leistung_bhp": 1800,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V2000M90"
+  },
+  {
+   "bezeichnung": "12V 2000 M91",
+   "leistung_kw": 1119,
+   "leistung_bhp": 1500,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V2000M91"
+  },
+  {
+   "bezeichnung": "16V 2000 M91",
+   "leistung_kw": 1491,
+   "leistung_bhp": 2000,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V2000M91"
+  },
+  {
+   "bezeichnung": "8V 2000 M70",
+   "leistung_kw": 525,
+   "leistung_bhp": 704,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "8V2000M70"
+  },
+  {
+   "bezeichnung": "12V 2000 M70",
+   "leistung_kw": 787,
+   "leistung_bhp": 1055,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V2000M70"
+  },
+  {
+   "bezeichnung": "16V 2000 M70",
+   "leistung_kw": 1051,
+   "leistung_bhp": 1410,
+   "gewicht_trocken_kg": 3275,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V2000M70"
+  },
+  {
+   "bezeichnung": "8V 2000 M61",
+   "leistung_kw": 400,
+   "leistung_bhp": 536,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "8V2000M61"
+  },
+  {
+   "bezeichnung": "12V 2000 M61",
+   "leistung_kw": 600,
+   "leistung_bhp": 805,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V2000M61"
+  },
+  {
+   "bezeichnung": "16V 2000 M61",
+   "leistung_kw": 798,
+   "leistung_bhp": 1070,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V2000M61"
+  },
+  {
+   "bezeichnung": "8V 2000 M41B",
+   "leistung_kw": 465,
+   "leistung_bhp": 624,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "8V2000M41B"
+  },
+  {
+   "bezeichnung": "12V 2000 M41B",
+   "leistung_kw": 695,
+   "leistung_bhp": 932,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V2000M41B"
+  },
+  {
+   "bezeichnung": "16V 2000 M41B",
+   "leistung_kw": 930,
+   "leistung_bhp": 1247,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V2000M41B"
+  },
+  {
+   "bezeichnung": "12V 2000 G25",
+   "leistung_kw": 580,
+   "leistung_bhp": 778,
+   "drehzahl_rpm": 1500,
+   "anwendungsgruppe": "3B",
+   "quelle": "mtu Gendrive Datenblatt 2000G",
+   "sicherheit": "hoch",
+   "schluessel": "12V2000G25"
+  },
+  {
+   "bezeichnung": "12V 2000 G65",
+   "leistung_kw": 695,
+   "leistung_bhp": 932,
+   "drehzahl_rpm": 1500,
+   "anwendungsgruppe": "3B",
+   "notiz": "Dauerleistung 3A: 515 kW",
+   "quelle": "mtu Gendrive Datenblatt 2000G",
+   "sicherheit": "hoch",
+   "schluessel": "12V2000G65"
+  },
+  {
+   "bezeichnung": "16V 2000 G25",
+   "leistung_kw": 810,
+   "leistung_bhp": 1086,
+   "drehzahl_rpm": 1500,
+   "anwendungsgruppe": "3B",
+   "quelle": "mtu Gendrive Datenblatt 2000G",
+   "sicherheit": "hoch",
+   "schluessel": "16V2000G25"
+  },
+  {
+   "bezeichnung": "16V 2000 G65",
+   "leistung_kw": 655,
+   "leistung_bhp": 878,
+   "drehzahl_rpm": 1500,
+   "anwendungsgruppe": "3A",
+   "notiz": "Wert = Dauerleistung (3A)",
+   "quelle": "mtu Gendrive Datenblatt 2000G",
+   "sicherheit": "mittel",
+   "schluessel": "16V2000G65"
+  },
+  {
+   "bezeichnung": "18V 2000 G65",
+   "leistung_kw": 720,
+   "leistung_bhp": 966,
+   "drehzahl_rpm": 1500,
+   "anwendungsgruppe": "3A",
+   "notiz": "Wert = Dauerleistung (3A)",
+   "quelle": "mtu Gendrive Datenblatt 2000G",
+   "sicherheit": "mittel",
+   "schluessel": "18V2000G65"
+  },
+  {
+   "bezeichnung": "12V 2000 G45",
+   "leistung_kw": 710,
+   "leistung_bhp": 952,
+   "drehzahl_rpm": 1800,
+   "anwendungsgruppe": "3B",
+   "quelle": "mtu Gendrive Datenblatt 2000G",
+   "sicherheit": "hoch",
+   "schluessel": "12V2000G45"
+  },
+  {
+   "bezeichnung": "12V 2000 G85",
+   "leistung_kw": 810,
+   "leistung_bhp": 1086,
+   "drehzahl_rpm": 1800,
+   "anwendungsgruppe": "3B",
+   "quelle": "mtu Gendrive Datenblatt 2000G",
+   "sicherheit": "hoch",
+   "schluessel": "12V2000G85"
+  },
+  {
+   "bezeichnung": "16V 2000 G45",
+   "leistung_kw": 915,
+   "leistung_bhp": 1227,
+   "drehzahl_rpm": 1800,
+   "anwendungsgruppe": "3B",
+   "quelle": "mtu Gendrive Datenblatt 2000G",
+   "sicherheit": "hoch",
+   "schluessel": "16V2000G45"
+  },
+  {
+   "bezeichnung": "16V 2000 G85",
+   "leistung_kw": 1010,
+   "leistung_bhp": 1354,
+   "drehzahl_rpm": 1800,
+   "anwendungsgruppe": "3B",
+   "quelle": "mtu Gendrive Datenblatt 2000G",
+   "sicherheit": "hoch",
+   "schluessel": "16V2000G85"
+  },
+  {
+   "bezeichnung": "18V 2000 G85",
+   "leistung_kw": 1191,
+   "leistung_bhp": 1597,
+   "drehzahl_rpm": 1800,
+   "anwendungsgruppe": "3B",
+   "quelle": "mtu Gendrive Datenblatt 2000G",
+   "sicherheit": "hoch",
+   "schluessel": "18V2000G85"
+  },
+  {
+   "bezeichnung": "8V 4000 M53",
+   "leistung_kw": 920,
+   "leistung_bhp": 1234,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "8V4000M53"
+  },
+  {
+   "bezeichnung": "8V 4000 M53R",
+   "leistung_kw": 746,
+   "leistung_bhp": 1000,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "8V4000M53R"
+  },
+  {
+   "bezeichnung": "8V 4000 M54",
+   "leistung_kw": 894,
+   "leistung_bhp": 1199,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "8V4000M54"
+  },
+  {
+   "bezeichnung": "8V 4000 M54R",
+   "leistung_kw": 746,
+   "leistung_bhp": 1000,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "8V4000M54R"
+  },
+  {
+   "bezeichnung": "8V 4000 M60",
+   "leistung_kw": 850,
+   "leistung_bhp": 1140,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "8V4000M60"
+  },
+  {
+   "bezeichnung": "8V 4000 M60R",
+   "leistung_kw": 701,
+   "leistung_bhp": 940,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "8V4000M60R"
+  },
+  {
+   "bezeichnung": "8V 4000 M63",
+   "leistung_kw": 999,
+   "leistung_bhp": 1340,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "8V4000M63"
+  },
+  {
+   "bezeichnung": "8V 4000 M70",
+   "leistung_kw": 1160,
+   "leistung_bhp": 1555,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "8V4000M70"
+  },
+  {
+   "bezeichnung": "8V 4000 M23F",
+   "leistung_kw": 760,
+   "leistung_bhp": 1019,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "generation": "4000-01 (165er Bohrung)",
+   "notiz": "Frühe Bezeichnungsweise, vermutlich 1. Generation – nicht sicher.",
+   "schluessel": "8V4000M23F"
+  },
+  {
+   "bezeichnung": "8V 4000 M33F",
+   "leistung_kw": 880,
+   "leistung_bhp": 1180,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "generation": "4000-01 (165er Bohrung)",
+   "notiz": "Frühe Bezeichnungsweise, vermutlich 1. Generation – nicht sicher.",
+   "schluessel": "8V4000M33F"
+  },
+  {
+   "bezeichnung": "8V 4000 M33S",
+   "leistung_kw": 1040,
+   "leistung_bhp": 1395,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "generation": "4000-01 (165er Bohrung)",
+   "notiz": "Frühe Bezeichnungsweise, vermutlich 1. Generation – nicht sicher.",
+   "schluessel": "8V4000M33S"
+  },
+  {
+   "bezeichnung": "8V 4000 M40B",
+   "leistung_kw": 1040,
+   "leistung_bhp": 1395,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "generation": "4000-01 (165er Bohrung)",
+   "notiz": "Frühe Bezeichnungsweise, vermutlich 1. Generation – nicht sicher.",
+   "schluessel": "8V4000M40B"
+  },
+  {
+   "bezeichnung": "8V 4000 M50B",
+   "leistung_kw": 920,
+   "leistung_bhp": 1234,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "generation": "4000-01 (165er Bohrung)",
+   "notiz": "Frühe Bezeichnungsweise, vermutlich 1. Generation – nicht sicher.",
+   "schluessel": "8V4000M50B"
+  },
+  {
+   "bezeichnung": "12V 4000 M53",
+   "leistung_kw": 1380,
+   "leistung_bhp": 1851,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V4000M53"
+  },
+  {
+   "bezeichnung": "12V 4000 M53R",
+   "leistung_kw": 1140,
+   "leistung_bhp": 1529,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V4000M53R"
+  },
+  {
+   "bezeichnung": "12V 4000 M53B",
+   "leistung_kw": 1650,
+   "leistung_bhp": 2213,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "generation": "4000-01 (165er Bohrung)",
+   "notiz": "Frühe Bezeichnungsweise, vermutlich 1. Generation – nicht sicher.",
+   "schluessel": "12V4000M53B"
+  },
+  {
+   "bezeichnung": "12V 4000 M54",
+   "leistung_kw": 1193,
+   "leistung_bhp": 1600,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V4000M54"
+  },
+  {
+   "bezeichnung": "12V 4000 M55R",
+   "leistung_kw": 1118,
+   "leistung_bhp": 1499,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V4000M55R"
+  },
+  {
+   "bezeichnung": "12V 4000 M60",
+   "leistung_kw": 1320,
+   "leistung_bhp": 1770,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V4000M60"
+  },
+  {
+   "bezeichnung": "12V 4000 M63",
+   "leistung_kw": 1500,
+   "leistung_bhp": 2012,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V4000M63"
+  },
+  {
+   "bezeichnung": "12V 4000 M64",
+   "leistung_kw": 1398,
+   "leistung_bhp": 1875,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V4000M64"
+  },
+  {
+   "bezeichnung": "12V 4000 M65R",
+   "leistung_kw": 1492,
+   "leistung_bhp": 2001,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V4000M65R"
+  },
+  {
+   "bezeichnung": "12V 4000 M71",
+   "leistung_kw": 1849,
+   "leistung_bhp": 2480,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V4000M71"
+  },
+  {
+   "bezeichnung": "12V 4000 M73",
+   "leistung_kw": 1920,
+   "leistung_bhp": 2575,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V4000M73"
+  },
+  {
+   "bezeichnung": "12V 4000 M73L",
+   "leistung_kw": 2159,
+   "leistung_bhp": 2895,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V4000M73L"
+  },
+  {
+   "bezeichnung": "12V 4000 M90",
+   "leistung_kw": 2039,
+   "leistung_bhp": 2735,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V4000M90"
+  },
+  {
+   "bezeichnung": "12V 4000 M93",
+   "leistung_kw": 2341,
+   "leistung_bhp": 3140,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V4000M93"
+  },
+  {
+   "bezeichnung": "12V 4000 M93L",
+   "leistung_kw": 2580,
+   "leistung_bhp": 3460,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V4000M93L"
+  },
+  {
+   "bezeichnung": "12V 4000 M23F",
+   "leistung_kw": 1140,
+   "leistung_bhp": 1529,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "generation": "4000-01 (165er Bohrung)",
+   "notiz": "Frühe Bezeichnungsweise, vermutlich 1. Generation – nicht sicher.",
+   "schluessel": "12V4000M23F"
+  },
+  {
+   "bezeichnung": "12V 4000 M33F",
+   "leistung_kw": 1320,
+   "leistung_bhp": 1770,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "generation": "4000-01 (165er Bohrung)",
+   "notiz": "Frühe Bezeichnungsweise, vermutlich 1. Generation – nicht sicher.",
+   "schluessel": "12V4000M33F"
+  },
+  {
+   "bezeichnung": "12V 4000 M33S",
+   "leistung_kw": 1560,
+   "leistung_bhp": 2092,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "generation": "4000-01 (165er Bohrung)",
+   "notiz": "Frühe Bezeichnungsweise, vermutlich 1. Generation – nicht sicher.",
+   "schluessel": "12V4000M33S"
+  },
+  {
+   "bezeichnung": "12V 4000 M35F",
+   "leistung_kw": 1560,
+   "leistung_bhp": 2092,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "generation": "4000-01 (165er Bohrung)",
+   "notiz": "Frühe Bezeichnungsweise, vermutlich 1. Generation – nicht sicher.",
+   "schluessel": "12V4000M35F"
+  },
+  {
+   "bezeichnung": "12V 4000 M40B",
+   "leistung_kw": 1560,
+   "leistung_bhp": 2092,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "generation": "4000-01 (165er Bohrung)",
+   "notiz": "Frühe Bezeichnungsweise, vermutlich 1. Generation – nicht sicher.",
+   "schluessel": "12V4000M40B"
+  },
+  {
+   "bezeichnung": "12V 4000 M50B",
+   "leistung_kw": 1380,
+   "leistung_bhp": 1851,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "generation": "4000-01 (165er Bohrung)",
+   "notiz": "Frühe Bezeichnungsweise, vermutlich 1. Generation – nicht sicher.",
+   "schluessel": "12V4000M50B"
+  },
+  {
+   "bezeichnung": "12V 4000 P83",
+   "leistung_kw": 1680,
+   "leistung_bhp": 2253,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V4000P83"
+  },
+  {
+   "bezeichnung": "12V 4000 U83",
+   "leistung_kw": 1300,
+   "leistung_bhp": 1743,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V4000U83"
+  },
+  {
+   "bezeichnung": "16V 4000 M53",
+   "leistung_kw": 1840,
+   "leistung_bhp": 2467,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V4000M53"
+  },
+  {
+   "bezeichnung": "16V 4000 M53R",
+   "leistung_kw": 1520,
+   "leistung_bhp": 2038,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V4000M53R"
+  },
+  {
+   "bezeichnung": "16V 4000 M53B",
+   "leistung_kw": 2200,
+   "leistung_bhp": 2950,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "generation": "4000-01 (165er Bohrung)",
+   "notiz": "Frühe Bezeichnungsweise, vermutlich 1. Generation – nicht sicher.",
+   "schluessel": "16V4000M53B"
+  },
+  {
+   "bezeichnung": "16V 4000 M54",
+   "leistung_kw": 1685,
+   "leistung_bhp": 2260,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V4000M54"
+  },
+  {
+   "bezeichnung": "16V 4000 M60",
+   "leistung_kw": 1760,
+   "leistung_bhp": 2360,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V4000M60"
+  },
+  {
+   "bezeichnung": "16V 4000 M60R",
+   "leistung_kw": 1398,
+   "leistung_bhp": 1875,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V4000M60R"
+  },
+  {
+   "bezeichnung": "16V 4000 M61",
+   "leistung_kw": 1998,
+   "leistung_bhp": 2680,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V4000M61"
+  },
+  {
+   "bezeichnung": "16V 4000 M61R",
+   "leistung_kw": 1521,
+   "leistung_bhp": 2040,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V4000M61R"
+  },
+  {
+   "bezeichnung": "16V 4000 M63",
+   "leistung_kw": 1998,
+   "leistung_bhp": 2680,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V4000M63"
+  },
+  {
+   "bezeichnung": "16V 4000 M63L",
+   "leistung_kw": 2240,
+   "leistung_bhp": 3004,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V4000M63L"
+  },
+  {
+   "bezeichnung": "16V 4000 M63R",
+   "leistung_kw": 1920,
+   "leistung_bhp": 2575,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V4000M63R"
+  },
+  {
+   "bezeichnung": "16V 4000 M64",
+   "leistung_kw": 1998,
+   "leistung_bhp": 2679,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V4000M64"
+  },
+  {
+   "bezeichnung": "16V 4000 M65",
+   "leistung_kw": 2240,
+   "leistung_bhp": 3004,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V4000M65"
+  },
+  {
+   "bezeichnung": "16V 4000 M65R",
+   "leistung_kw": 2004,
+   "leistung_bhp": 2688,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V4000M65R"
+  },
+  {
+   "bezeichnung": "16V 4000 M71",
+   "leistung_kw": 2465,
+   "leistung_bhp": 3305,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V4000M71"
+  },
+  {
+   "bezeichnung": "16V 4000 M73",
+   "leistung_kw": 2560,
+   "leistung_bhp": 3433,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V4000M73"
+  },
+  {
+   "bezeichnung": "16V 4000 M73L",
+   "leistung_kw": 2880,
+   "leistung_bhp": 3862,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V4000M73L"
+  },
+  {
+   "bezeichnung": "16V 4000 M90",
+   "leistung_kw": 2722,
+   "leistung_bhp": 3650,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V4000M90"
+  },
+  {
+   "bezeichnung": "16V 4000 M93",
+   "leistung_kw": 3121,
+   "leistung_bhp": 4185,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V4000M93"
+  },
+  {
+   "bezeichnung": "16V 4000 M93L",
+   "leistung_kw": 3441,
+   "leistung_bhp": 4615,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V4000M93L"
+  },
+  {
+   "bezeichnung": "16V 4000 M23F",
+   "leistung_kw": 1520,
+   "leistung_bhp": 2038,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "generation": "4000-01 (165er Bohrung)",
+   "notiz": "Frühe Bezeichnungsweise, vermutlich 1. Generation – nicht sicher.",
+   "schluessel": "16V4000M23F"
+  },
+  {
+   "bezeichnung": "16V 4000 M33F",
+   "leistung_kw": 1760,
+   "leistung_bhp": 2360,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "generation": "4000-01 (165er Bohrung)",
+   "notiz": "Frühe Bezeichnungsweise, vermutlich 1. Generation – nicht sicher.",
+   "schluessel": "16V4000M33F"
+  },
+  {
+   "bezeichnung": "16V 4000 M33S",
+   "leistung_kw": 2080,
+   "leistung_bhp": 2789,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "generation": "4000-01 (165er Bohrung)",
+   "notiz": "Frühe Bezeichnungsweise, vermutlich 1. Generation – nicht sicher.",
+   "schluessel": "16V4000M33S"
+  },
+  {
+   "bezeichnung": "16V 4000 M35F",
+   "leistung_kw": 2080,
+   "leistung_bhp": 2789,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "generation": "4000-01 (165er Bohrung)",
+   "notiz": "Frühe Bezeichnungsweise, vermutlich 1. Generation – nicht sicher.",
+   "schluessel": "16V4000M35F"
+  },
+  {
+   "bezeichnung": "16V 4000 M40B",
+   "leistung_kw": 2080,
+   "leistung_bhp": 2789,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "generation": "4000-01 (165er Bohrung)",
+   "notiz": "Frühe Bezeichnungsweise, vermutlich 1. Generation – nicht sicher.",
+   "schluessel": "16V4000M40B"
+  },
+  {
+   "bezeichnung": "16V 4000 M50B",
+   "leistung_kw": 1840,
+   "leistung_bhp": 2467,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "generation": "4000-01 (165er Bohrung)",
+   "notiz": "Frühe Bezeichnungsweise, vermutlich 1. Generation – nicht sicher.",
+   "schluessel": "16V4000M50B"
+  },
+  {
+   "bezeichnung": "16V 4000 P83",
+   "leistung_kw": 2240,
+   "leistung_bhp": 3004,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V4000P83"
+  },
+  {
+   "bezeichnung": "20V 4000 M53B",
+   "leistung_kw": 3015,
+   "leistung_bhp": 4043,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "generation": "4000-01 (165er Bohrung)",
+   "notiz": "Frühe Bezeichnungsweise, vermutlich 1. Generation – nicht sicher.",
+   "schluessel": "20V4000M53B"
+  },
+  {
+   "bezeichnung": "20V 4000 M73",
+   "leistung_kw": 3200,
+   "leistung_bhp": 4291,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "20V4000M73"
+  },
+  {
+   "bezeichnung": "20V 4000 M73L",
+   "leistung_kw": 3602,
+   "leistung_bhp": 4830,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "20V4000M73L"
+  },
+  {
+   "bezeichnung": "20V 4000 M93",
+   "leistung_kw": 3900,
+   "leistung_bhp": 5230,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "20V4000M93"
+  },
+  {
+   "bezeichnung": "20V 4000 M93L",
+   "leistung_kw": 4300,
+   "leistung_bhp": 5766,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "20V4000M93L"
+  },
+  {
+   "bezeichnung": "20V 4000 P63",
+   "leistung_kw": 2600,
+   "leistung_bhp": 3487,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "20V4000P63"
+  },
+  {
+   "bezeichnung": "20V 4000 P83",
+   "leistung_kw": 2800,
+   "leistung_bhp": 3755,
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "20V4000P83"
+  },
+  {
+   "bezeichnung": "12V 4000 M70",
+   "leistung_kw": 1678,
+   "leistung_bhp": 2250,
+   "notiz": "Zweite Leistungsstufe: 2335 bhp (ca. 1741 kW)",
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V4000M70"
+  },
+  {
+   "bezeichnung": "16V 4000 M70",
+   "leistung_kw": 2237,
+   "leistung_bhp": 3000,
+   "notiz": "Zweite Leistungsstufe: 3110 bhp (ca. 2319 kW)",
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V4000M70"
+  },
+  {
+   "bezeichnung": "12V 4000 M65L",
+   "leistung_kw": 1920,
+   "leistung_bhp": 2575,
+   "notiz": "Auch als 2252 bhp gelistet",
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V4000M65L"
+  },
+  {
+   "bezeichnung": "16V 4000 M65L",
+   "leistung_kw": 2560,
+   "leistung_bhp": 3433,
+   "notiz": "Auch als 2918 / 3004 / 3151 bhp gelistet",
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "16V4000M65L"
+  },
+  {
+   "bezeichnung": "20V 4000 M65L",
+   "leistung_kw": 3200,
+   "leistung_bhp": 4291,
+   "notiz": "Auch als 3755 bhp gelistet",
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "20V4000M65L"
+  },
+  {
+   "bezeichnung": "20V 4000 G63L",
+   "leistung_kw": 2590,
+   "leistung_bhp": 3473,
+   "drehzahl_rpm": 1500,
+   "hubraum_gesamt_l": 95.4,
+   "anwendungsgruppe": "3B/3E/3F/3G",
+   "quelle": "mtu Emissionsdatenblatt (UK Environment Agency)",
+   "sicherheit": "hoch",
+   "schluessel": "20V4000G63L"
+  },
+  {
+   "bezeichnung": "16V 4000 G74F",
+   "leistung_kw": 1965,
+   "leistung_bhp": 2635,
+   "drehzahl_rpm": 1500,
+   "hubraum_gesamt_l": 76.3,
+   "notiz": "max. mechanische Leistung",
+   "quelle": "mtu Aggregat-Datenblatt DS2250",
+   "sicherheit": "hoch",
+   "schluessel": "16V4000G74F"
+  },
+  {
+   "bezeichnung": "20V 4000 G94LF",
+   "leistung_kw": 3308,
+   "leistung_bhp": 4436,
+   "drehzahl_rpm": 1500,
+   "hubraum_gesamt_l": 95.4,
+   "notiz": "max. mechanische Leistung",
+   "quelle": "mtu Aggregat-Datenblatt DS4000",
+   "sicherheit": "hoch",
+   "schluessel": "20V4000G94LF"
+  },
+  {
+   "bezeichnung": "16V 4000 G23",
+   "leistung_kw": null,
+   "leistung_bhp": null,
+   "drehzahl_rpm": 1500,
+   "hubraum_gesamt_l": 76.3,
+   "notiz": "Leistung nicht im Auszug",
+   "quelle": "mtu Technical Sales Documentation 2007",
+   "sicherheit": "hoch",
+   "schluessel": "16V4000G23"
+  },
+  {
+   "bezeichnung": "16V 4000 G61",
+   "leistung_kw": null,
+   "leistung_bhp": null,
+   "drehzahl_rpm": 1500,
+   "hubraum_gesamt_l": 65.0,
+   "notiz": "Leistung nicht im Auszug; 165/190 mm, 4 Turbolader",
+   "quelle": "mtu Technical Engine Data 2003",
+   "sicherheit": "hoch",
+   "schluessel": "16V4000G61"
+  },
+  {
+   "bezeichnung": "10V 1600 G10F",
+   "leistung_kw": 407,
+   "leistung_bhp": 546,
+   "drehzahl_rpm": 1500,
+   "quelle": "mtu Gendrive Datenblatt 1600G",
+   "sicherheit": "hoch",
+   "schluessel": "10V1600G10F"
+  },
+  {
+   "bezeichnung": "10V 1600 G20F",
+   "leistung_kw": 448,
+   "leistung_bhp": 601,
+   "drehzahl_rpm": 1500,
+   "quelle": "mtu Gendrive Datenblatt 1600G",
+   "sicherheit": "hoch",
+   "schluessel": "10V1600G20F"
+  },
+  {
+   "bezeichnung": "12V 1600 G10F",
+   "leistung_kw": 524,
+   "leistung_bhp": 703,
+   "drehzahl_rpm": 1500,
+   "quelle": "mtu Gendrive Datenblatt 1600G",
+   "sicherheit": "hoch",
+   "schluessel": "12V1600G10F"
+  },
+  {
+   "bezeichnung": "12V 1600 G20F",
+   "leistung_kw": 576,
+   "leistung_bhp": 772,
+   "drehzahl_rpm": 1500,
+   "quelle": "mtu Gendrive Datenblatt 1600G",
+   "sicherheit": "hoch",
+   "schluessel": "12V1600G20F"
+  },
+  {
+   "bezeichnung": "10V 1600 G10S",
+   "leistung_kw": 465,
+   "leistung_bhp": 624,
+   "drehzahl_rpm": 1800,
+   "quelle": "mtu Gendrive Datenblatt 1600G",
+   "sicherheit": "hoch",
+   "schluessel": "10V1600G10S"
+  },
+  {
+   "bezeichnung": "10V 1600 G20S",
+   "leistung_kw": 511,
+   "leistung_bhp": 685,
+   "drehzahl_rpm": 1800,
+   "quelle": "mtu Gendrive Datenblatt 1600G",
+   "sicherheit": "hoch",
+   "schluessel": "10V1600G20S"
+  },
+  {
+   "bezeichnung": "12V 1600 G10S",
+   "leistung_kw": 561,
+   "leistung_bhp": 752,
+   "drehzahl_rpm": 1800,
+   "quelle": "mtu Gendrive Datenblatt 1600G",
+   "sicherheit": "hoch",
+   "schluessel": "12V1600G10S"
+  },
+  {
+   "bezeichnung": "12V 1600 G20S",
+   "leistung_kw": 608,
+   "leistung_bhp": 815,
+   "drehzahl_rpm": 1800,
+   "quelle": "mtu Gendrive Datenblatt 1600G",
+   "sicherheit": "hoch",
+   "schluessel": "12V1600G20S"
+  },
+  {
+   "bezeichnung": "20V 8000 M71R",
+   "leistung_kw": 7200,
+   "leistung_bhp": 9655,
+   "drehzahl_rpm": 1150,
+   "gewicht_trocken_kg": 45300,
+   "hubraum_gesamt_l": 347.4,
+   "anwendungsgruppe": "1B",
+   "notiz": "193 g/kWh, 1674 l/h",
+   "quelle": "mtu Datenblatt 20V 8000 M71R/M71/M71L",
+   "sicherheit": "hoch",
+   "schluessel": "20V8000M71R"
+  },
+  {
+   "bezeichnung": "20V 8000 M71",
+   "leistung_kw": 8200,
+   "leistung_bhp": 10995,
+   "drehzahl_rpm": 1150,
+   "gewicht_trocken_kg": 45300,
+   "hubraum_gesamt_l": 347.4,
+   "anwendungsgruppe": "1B",
+   "notiz": "190 g/kWh, 1877 l/h",
+   "quelle": "mtu Datenblatt 20V 8000 M71R/M71/M71L",
+   "sicherheit": "hoch",
+   "schluessel": "20V8000M71"
+  },
+  {
+   "bezeichnung": "20V 8000 M71L",
+   "leistung_kw": 9100,
+   "leistung_bhp": 12205,
+   "drehzahl_rpm": 1150,
+   "gewicht_trocken_kg": 45300,
+   "hubraum_gesamt_l": 347.4,
+   "anwendungsgruppe": "1B",
+   "notiz": "189 g/kWh, 2072 l/h",
+   "quelle": "mtu Datenblatt 20V 8000 M71R/M71/M71L",
+   "sicherheit": "hoch",
+   "schluessel": "20V8000M71L"
+  },
+  {
+   "bezeichnung": "20V 8000 M91",
+   "leistung_kw": 9100,
+   "leistung_bhp": 12203,
+   "drehzahl_rpm": 1150,
+   "gewicht_trocken_kg": 49600,
+   "hubraum_gesamt_l": 347.4,
+   "quelle": "cdd.no Wiki / yachtbuyer",
+   "sicherheit": "mittel",
+   "schluessel": "20V8000M91"
+  },
+  {
+   "bezeichnung": "20V 8000 M91L",
+   "leistung_kw": 10000,
+   "leistung_bhp": 13410,
+   "drehzahl_rpm": 1150,
+   "gewicht_trocken_kg": 49600,
+   "hubraum_gesamt_l": 347.4,
+   "quelle": "mtu Flyer Series 8000",
+   "sicherheit": "hoch",
+   "schluessel": "20V8000M91L"
+  },
+  {
+   "bezeichnung": "16V 8000 M71L",
+   "leistung_kw": 7280,
+   "leistung_bhp": 9762,
+   "drehzahl_rpm": 1150,
+   "gewicht_trocken_kg": 42000,
+   "hubraum_gesamt_l": 278,
+   "quelle": "mtu Flyer Series 8000",
+   "sicherheit": "hoch",
+   "schluessel": "16V8000M71L"
+  },
+  {
+   "bezeichnung": "16V 8000 M91L",
+   "leistung_kw": 8000,
+   "leistung_bhp": 10728,
+   "drehzahl_rpm": 1150,
+   "gewicht_trocken_kg": 42000,
+   "hubraum_gesamt_l": 278,
+   "quelle": "cdd.no Wiki / mtu Flyer",
+   "sicherheit": "mittel",
+   "schluessel": "16V8000M91L"
+  },
+  {
+   "bezeichnung": "12V 1163 M74",
+   "leistung_kw": 3600,
+   "leistung_bhp": 4828,
+   "drehzahl_rpm": 1250,
+   "quelle": "Pacific Power Group (mtu-Händler), bhp umgerechnet",
+   "sicherheit": "mittel",
+   "schluessel": "12V1163M74"
+  },
+  {
+   "bezeichnung": "16V 1163 M74",
+   "leistung_kw": 4800,
+   "leistung_bhp": 6437,
+   "drehzahl_rpm": 1250,
+   "hubraum_gesamt_l": 186.1,
+   "anwendungsgruppe": "1B",
+   "quelle": "mtu Datenblatt 16V 1163 M74",
+   "sicherheit": "hoch",
+   "schluessel": "16V1163M74"
+  },
+  {
+   "bezeichnung": "20V 1163 M74",
+   "leistung_kw": 6000,
+   "leistung_bhp": 8046,
+   "drehzahl_rpm": 1250,
+   "quelle": "Pacific Power Group (mtu-Händler), bhp umgerechnet",
+   "sicherheit": "mittel",
+   "schluessel": "20V1163M74"
+  },
+  {
+   "bezeichnung": "12V 1163 M94",
+   "leistung_kw": 4440,
+   "leistung_bhp": 5954,
+   "drehzahl_rpm": 1325,
+   "quelle": "Pacific Power Group (mtu-Händler), bhp umgerechnet",
+   "sicherheit": "mittel",
+   "schluessel": "12V1163M94"
+  },
+  {
+   "bezeichnung": "16V 1163 M94",
+   "leistung_kw": 5920,
+   "leistung_bhp": 7940,
+   "drehzahl_rpm": 1325,
+   "gewicht_trocken_kg": 20560,
+   "hubraum_gesamt_l": 186.1,
+   "anwendungsgruppe": "1DS",
+   "quelle": "mtu Datenblatt 16V 1163 M94",
+   "sicherheit": "hoch",
+   "schluessel": "16V1163M94"
+  },
+  {
+   "bezeichnung": "20V 1163 M94",
+   "leistung_kw": 7400,
+   "leistung_bhp": 9923,
+   "drehzahl_rpm": 1325,
+   "gewicht_trocken_kg": 24480,
+   "quelle": "Pacific Power Group (mtu-Händler), bhp umgerechnet",
+   "sicherheit": "hoch",
+   "schluessel": "20V1163M94"
+  },
+  {
+   "bezeichnung": "12V 1163 TB93",
+   "leistung_kw": 4440,
+   "leistung_bhp": 5954,
+   "drehzahl_rpm": 1300,
+   "quelle": "Pacific Power Group (mtu-Händler), bhp umgerechnet",
+   "sicherheit": "mittel",
+   "schluessel": "12V1163TB93"
+  },
+  {
+   "bezeichnung": "16V 1163 TB93",
+   "leistung_kw": 5920,
+   "leistung_bhp": 7939,
+   "drehzahl_rpm": 1300,
+   "quelle": "Pacific Power Group (mtu-Händler), bhp umgerechnet",
+   "sicherheit": "mittel",
+   "schluessel": "16V1163TB93"
+  },
+  {
+   "bezeichnung": "16V 1163 TB73L",
+   "leistung_kw": 5200,
+   "leistung_bhp": 6973,
+   "drehzahl_rpm": 1230,
+   "quelle": "Pacific Power Group (mtu-Händler), bhp umgerechnet",
+   "sicherheit": "mittel",
+   "schluessel": "16V1163TB73L"
+  },
+  {
+   "bezeichnung": "20V 1163 TB73",
+   "leistung_kw": 6000,
+   "leistung_bhp": 8046,
+   "drehzahl_rpm": 1200,
+   "quelle": "Pacific Power Group (mtu-Händler), bhp umgerechnet",
+   "sicherheit": "mittel",
+   "schluessel": "20V1163TB73"
+  },
+  {
+   "bezeichnung": "20V 1163 TB73L",
+   "leistung_kw": 6500,
+   "leistung_bhp": 8717,
+   "drehzahl_rpm": 1230,
+   "quelle": "Pacific Power Group (mtu-Händler), bhp umgerechnet",
+   "sicherheit": "mittel",
+   "schluessel": "20V1163TB73L"
+  },
+  {
+   "bezeichnung": "12V 183 TE94",
+   "leistung_kw": 970,
+   "leistung_bhp": 1320,
+   "drehzahl_rpm": 2400,
+   "gewicht_trocken_kg": 1930,
+   "hubraum_gesamt_l": 21.9,
+   "notiz": "4030 Nm bei 2300 rpm, 225 g/kWh, Registeraufladung; Vorgänger 846 kW",
+   "quelle": "mtu Pressemitteilung 2001",
+   "sicherheit": "hoch",
+   "schluessel": "12V183TE94"
+  },
+  {
+   "bezeichnung": "8V 183 TE92",
+   "leistung_kw": 490,
+   "leistung_bhp": 657,
+   "drehzahl_rpm": 2300,
+   "gewicht_trocken_kg": 1420,
+   "hubraum_gesamt_l": 14.6,
+   "quelle": "Händlerangebot (Autoline)",
+   "sicherheit": "mittel",
+   "schluessel": "8V183TE92"
+  },
+  {
+   "bezeichnung": "8V 183 TE93",
+   "leistung_kw": null,
+   "leistung_bhp": null,
+   "gewicht_trocken_kg": 1600,
+   "hubraum_gesamt_l": 14.6,
+   "notiz": "Leistung nicht bekannt",
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "8V183TE93"
+  },
+  {
+   "bezeichnung": "12V 183 TE92",
+   "leistung_kw": null,
+   "leistung_bhp": null,
+   "gewicht_trocken_kg": 1860,
+   "hubraum_gesamt_l": 21.9,
+   "notiz": "Leistung nicht bekannt",
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V183TE92"
+  },
+  {
+   "bezeichnung": "12V 183 TE93",
+   "leistung_kw": null,
+   "leistung_bhp": null,
+   "gewicht_trocken_kg": 1860,
+   "hubraum_gesamt_l": 21.9,
+   "notiz": "Leistung nicht bekannt",
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "12V183TE93"
+  },
+  {
+   "bezeichnung": "12V 183 TE13",
+   "leistung_kw": 550,
+   "leistung_bhp": 738,
+   "drehzahl_rpm": 2100,
+   "hubraum_gesamt_l": 21.9,
+   "notiz": "Notstromaggregat",
+   "quelle": "Aggregat-Angebot (OM 444 LA)",
+   "sicherheit": "mittel",
+   "schluessel": "12V183TE13"
+  },
+  {
+   "bezeichnung": "6R 183 TE92",
+   "leistung_kw": null,
+   "leistung_bhp": null,
+   "gewicht_trocken_kg": 1200,
+   "hubraum_gesamt_l": 12.0,
+   "notiz": "Bohrung/Hub 128/155 mm",
+   "quelle": "yachtbuyer.com (Leistung in bhp, umgerechnet)",
+   "sicherheit": "mittel",
+   "schluessel": "6R183TE92"
+  },
+  {
+   "bezeichnung": "16V 396 TE94",
+   "leistung_kw": 2240,
+   "leistung_bhp": 3045,
+   "drehzahl_rpm": 2000,
+   "gewicht_trocken_kg": 7000,
+   "hubraum_gesamt_l": 63,
+   "anwendungsgruppe": "1DS",
+   "quelle": "mtu Technical Data 16V 396 TE94",
+   "sicherheit": "hoch",
+   "schluessel": "16V396TE94"
+  }
+ ]
+}
