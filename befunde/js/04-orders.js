@@ -161,6 +161,7 @@ function createOrderFromModal() {
   });
   closeModal();
   openOrder(order.id);
+  refreshFromZettel(order); // gleiche Auftragsnummer im Stundennachweis → Kunde, Schiff, Motoren holen
 }
 
 function createOrderFromZJ(i) {
@@ -177,6 +178,7 @@ function createOrderFromZJ(i) {
   });
   closeModal();
   openOrder(order.id);
+  refreshFromZettel(order); // Zettel desselben Auftrags (Motornummern, Betriebsstunden) mit einbeziehen
   showToast('Aus dem Stundennachweis übernommen');
 }
 
@@ -357,6 +359,7 @@ function engineFormHtml(order, e, i) {
 
 function onOrderChange(order, el, ev) {
   const bind = el.dataset.bind || el.dataset.set || '';
+  if (el.dataset.bind) bfOdStamp(order, bind); // Eingabe von Hand → neuester Stand (Abgleich mit dem Stundennachweis)
   if (/engines\.\d+\.model$/.test(bind) && ev.type === 'change') {
     const i = parseInt(bind.split('.')[1], 10);
     const g = guessLayout(order.engines[i].model);
@@ -367,6 +370,8 @@ function onOrderChange(order, el, ev) {
     if (e.layout === 'V' && engineCyl(e) % 2) e.cylinders = engineCyl(e) + 1;
   }
   touchOrder(order);
+  // neue/geänderte Auftragsnummer → sofort Daten vom Stundennachweis holen
+  if (ev.type === 'change' && bind === 'orderNo') refreshFromZettel(order);
   if (ev.type === 'change' || ev.type === 'click') {
     if (el.dataset.rerender && ev.type === 'change') rerenderOrderKeepFocus();
     else if (el.dataset.rerender || el.dataset.set) renderOrder();

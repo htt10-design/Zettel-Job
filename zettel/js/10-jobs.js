@@ -749,6 +749,7 @@ function handleJobInput(ev) {
   const job = getActiveJob();
   if (!job || !(isOffice() || jobEditing)) return;
   setPath(job, bind, el.value);
+  odStamp(job, bind); // Eingabe von Hand → gilt als neuester Stand (Auftragsdaten-Abgleich)
   if (ev.type === 'change' && el.dataset.orderno) {
     const v = formatOrderNo(el.value, todayISO(), true);
     if (v !== el.value) { el.value = v; setPath(job, bind, v); }
@@ -831,6 +832,7 @@ async function deleteJob(id) {
   if (!job) return;
   if (!(await confirmDialog(`Auftrag ${job.orderNo || ''} löschen? Die Zettel der Techniker bleiben erhalten.`, 'Löschen', true))) return;
   job.files.forEach(f => deleteFile(f.id).catch(() => {}));
+  odForgetJob(job); // nicht wieder aus Befunde anlegen
   appData.jobs = appData.jobs.filter(j => j.id !== id);
   saveData(true);
   showView('jobs');

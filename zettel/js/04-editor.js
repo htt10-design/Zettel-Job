@@ -540,6 +540,7 @@ function handleEditorInput(ev) {
   if (!sheet) return;
   let value = el.type === 'checkbox' ? el.checked : el.value;
   setPath(sheet, bind, value);
+  if (sheet.type === 'montage') odStamp(sheet, bind); // Eingabe von Hand → neuester Stand (Auftragsdaten-Abgleich)
   touchSheet(sheet);
   if (ev.type === 'change' && el.dataset.time) {
     // Zeit normalisieren: "630" → "06:30"

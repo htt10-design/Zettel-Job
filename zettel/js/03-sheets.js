@@ -192,7 +192,8 @@ function createSheet(type) {
 // Kopie der Motordaten eines Zettels
 function copyEngines(engines) {
   return (engines && engines.length ? engines : [{}]).map(e => ({
-    name: e.name || '', make: e.make || '', model: e.model || '', number: e.number || '', hours: e.hours || ''
+    name: e.name || '', make: e.make || '', model: e.model || '', number: e.number || '', hours: e.hours || '',
+    ...(e.eid ? { eid: e.eid } : {}), ...(e.odT ? { odT: { ...e.odT } } : {}) // Kennung/Zeitstempel für den Auftragsdaten-Abgleich
   }));
 }
 
