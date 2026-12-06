@@ -3,10 +3,12 @@
 // Daten: mtu-motoren.json, Logik: mtu-decoder.js (MTUDecoder). Liest die Datenbanken
 // `zettel-job` und `befunde` nur lesend (Theme, Motortypen aus den eigenen Aufträgen), legt nie eine an.
 // Werte mit Sicherheit „mittel“/„niedrig“ oder aus der Bezeichnung berechnet → als Richtwert gekennzeichnet.
-// Direktlink: mtu/#12V4000M70
+// Direktlink: mtu/#12V4000M70, Vergleich: mtu/#vergleich=12V4000M70,16V2000M96L
 // =====================================================================
 
 const MTU_RECENT_KEY = 'serviceApp.mtu.recent';
+const MTU_CMP_KEY = 'serviceApp.mtu.compare';
+const MTU_CMP_MAX = 4;
 let mtuDec = null;
 
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -71,7 +73,7 @@ const unsure = s => s === 'mittel' || s === 'niedrig';
 function militaryCard(r) {
   const e = r.militaer;
   return `<article class="mtu-card">
-    <div class="mtu-head"><h2>${esc(e.name)}</h2><div class="sub">Militärmotor</div>
+    <div class="mtu-head">${cmpBtnHtml(r)}<h2>${esc(e.name)}</h2><div class="sub">Militärmotor</div>
       <div class="mtu-tags"><span class="mtu-tag">${esc(e.zylinder)} Zyl. ${e.bauform === 'V' ? 'V-Motor' : esc(e.bauform)}</span><span class="mtu-tag">${esc(e.status || '')}</span></div></div>
     ${section('Leistung', grid([valBox('Leistung', e.leistung_kw ? num(e.leistung_kw, 0) + ' kW' : '', e.leistung_kw ? num(Math.round(e.leistung_kw / 0.7355), 0) + ' PS' : '', unsure(e.sicherheit))]))}
     ${section('Einsatz', rowsHtml([['Einsatz', e.einsatz], ['Status', e.status]]))}
@@ -135,6 +137,7 @@ function resultCard(r) {
 
   return `<article class="mtu-card">
     <div class="mtu-head">
+      ${cmpBtnHtml(r)}
       <h2>${esc(prettyName(r))}</h2>
       <div class="sub">${esc(s.name)}</div>
       <div class="mtu-tags">${tags.map(x => `<span class="mtu-tag">${esc(x)}</span>`).join('')}</div>
@@ -180,6 +183,125 @@ function showMtu(q, opts = {}) {
   rememberRecent(name);
   if (!opts.fromHash) history.replaceState(null, '', '#' + encodeURIComponent(r.normalisiert));
   renderPicks();
+  renderCmpBar();
+}
+
+// ---------- Vergleich ----------
+function cmpList() {
+  try { const l = JSON.parse(localStorage.getItem(MTU_CMP_KEY) || '[]'); return Array.isArray(l) ? l.slice(0, MTU_CMP_MAX) : []; } catch (e) { return []; }
+}
+function cmpSave(l) {
+  try { localStorage.setItem(MTU_CMP_KEY, JSON.stringify(l.slice(0, MTU_CMP_MAX))); } catch (e) { /* ohne Speicher nur bis zum Neuladen */ }
+  cmpMemory = l.slice(0, MTU_CMP_MAX);
+}
+let cmpMemory = null;
+const cmpGet = () => cmpMemory || (cmpMemory = cmpList());
+
+function cmpBtnHtml(r) {
+  const on = cmpGet().includes(r.normalisiert);
+  return `<button class="cmp-btn${on ? ' on' : ''}" type="button" data-cmp-toggle="${esc(r.normalisiert)}">${on ? '✓ im Vergleich' : '＋ Vergleichen'}</button>`;
+}
+
+function cmpToggle(key) {
+  let l = cmpGet().slice();
+  if (l.includes(key)) l = l.filter(x => x !== key);
+  else {
+    if (l.length >= MTU_CMP_MAX) { alert(`Höchstens ${MTU_CMP_MAX} Motoren vergleichen – bitte erst einen entfernen.`); return; }
+    l.push(key);
+  }
+  cmpSave(l);
+  document.querySelectorAll('[data-cmp-toggle]').forEach(b => {
+    const on = l.includes(b.dataset.cmpToggle);
+    b.classList.toggle('on', on);
+    b.textContent = on ? '✓ im Vergleich' : '＋ Vergleichen';
+  });
+  renderCmpBar();
+  if (location.hash.startsWith('#vergleich')) showCompare();
+}
+
+function renderCmpBar() {
+  const el = document.getElementById('mtu-cmpbar');
+  const l = cmpGet();
+  if (!l.length || !mtuDec) { el.innerHTML = ''; return; }
+  const names = l.map(k => { const r = mtuDec.decode(k); return r.ok ? (r.typ === 'militaer' ? r.militaer.name : prettyName(r)) : k; });
+  el.innerHTML = `<div class="cmp-bar"><span class="pick-title">Vergleich:</span>${names.map((n, i) =>
+    `<span class="cmp-chip">${esc(n)}<button type="button" aria-label="entfernen" data-cmp-toggle="${esc(l[i])}">×</button></span>`).join('')}
+    <button class="btn primary cmp-go" type="button" data-cmp-show ${l.length < 2 ? 'disabled title="Mindestens 2 Motoren vormerken"' : ''}>Vergleichen (${l.length})</button></div>`;
+}
+
+// Werte je Motor für die Tabelle: [Gruppe, Bezeichnung, Text, Zahl für ±%, Richtwert]
+function mtuFacts(r) {
+  if (r.typ === 'militaer') {
+    const e = r.militaer, rw = unsure(e.sicherheit);
+    return { name: e.name, rows: {
+      zyl: [`${e.zylinder} Zyl. ${e.bauform === 'V' ? 'V-Motor' : e.bauform}`], app: ['Militär'], kw: [e.leistung_kw ? num(e.leistung_kw, 0) + ' kW' : '', e.leistung_kw, rw],
+      ps: [e.leistung_kw ? num(Math.round(e.leistung_kw / 0.7355), 0) + ' PS' : '', e.leistung_kw ? Math.round(e.leistung_kw / 0.7355) : null, rw], status: [e.status || ''] } };
+  }
+  const m = r.modell, L = r.leistung, t = r.technik || {}, g = r.generation, s = r.baureihe;
+  const rwP = L ? unsure(L.sicherheit) : false, rwGen = !g || unsure(g.sicherheit), rwCalc = t.quelle === 'berechnet';
+  return { name: prettyName(r), rows: {
+    series: [s.name],
+    zyl: [`${r.zylinder} Zyl. ${r.bauform}`],
+    app: [r.anwendung ? r.anwendung.name : ''],
+    kw: [L ? num(L.kw, 0) + ' kW' : '', L && L.kw, rwP],
+    ps: [L ? num(L.ps, 0) + ' PS' : '', L && L.ps, rwP],
+    rpm: [L && L.drehzahl_rpm ? num(L.drehzahl_rpm, 0) + ' 1/min' : '', L && L.drehzahl_rpm, rwP],
+    kwz: [L ? num(L.kw_pro_zylinder) + ' kW' : '', L && L.kw_pro_zylinder, rwP],
+    kwl: [L && L.kw_pro_liter ? num(L.kw_pro_liter) + ' kW/l' : '', L && L.kw_pro_liter, true],
+    nm: [L && L.drehmoment_nm ? num(L.drehmoment_nm, 0) + ' Nm' : '', L && L.drehmoment_nm, true],
+    bore: [t.bohrung_mm ? `${num(t.bohrung_mm)} / ${num(t.hub_mm)} mm` : '', null, rwGen],
+    vol: [t.hubraum_gesamt_l ? num(t.hubraum_gesamt_l) + ' l' : '', t.hubraum_gesamt_l, rwCalc],
+    volz: [t.hubraum_zyl_l ? num(t.hubraum_zyl_l, 2) + ' l' : '', t.hubraum_zyl_l, rwCalc || rwGen],
+    piston: [t.kolbengeschwindigkeit_ms ? num(t.kolbengeschwindigkeit_ms) + ' m/s' : '', t.kolbengeschwindigkeit_ms, true],
+    weight: [m && m.gewicht_trocken_kg ? num(m.gewicht_trocken_kg, 0) + ' kg' : '', m && m.gewicht_trocken_kg, m && unsure(m.sicherheit)],
+    gen: [g ? g.id : '', null, g && unsure(g.sicherheit)],
+    built: [r.bauzeitraum || '', null, g && unsure(g.sicherheit)],
+    status: [r.status || ''],
+    src: [m ? `${m.sicherheit === 'hoch' ? 'Hersteller' : 'Datenbank'}` : 'nicht in der Tabelle']
+  } };
+}
+
+const CMP_ROWS = [
+  ['Allgemein', [['series', 'Baureihe'], ['zyl', 'Zylinder / Bauform'], ['app', 'Anwendung']]],
+  ['Leistung', [['kw', 'Leistung'], ['ps', 'PS'], ['rpm', 'Nenndrehzahl'], ['kwz', 'kW je Zylinder'], ['kwl', 'Literleistung'], ['nm', 'Drehmoment (Nenndrehzahl)']]],
+  ['Technik', [['bore', 'Bohrung / Hub'], ['vol', 'Hubraum gesamt'], ['volz', 'Hubraum je Zylinder'], ['piston', 'Kolbengeschwindigkeit'], ['weight', 'Gewicht trocken']]],
+  ['Herkunft', [['gen', 'Generation'], ['built', 'Bauzeitraum'], ['status', 'Status'], ['src', 'Daten']]]
+];
+
+function showCompare(opts = {}) {
+  const out = document.getElementById('mtu-result');
+  const l = cmpGet();
+  if (!opts.fromHash) history.replaceState(null, '', '#vergleich=' + l.map(encodeURIComponent).join(','));
+  if (l.length < 2) {
+    out.innerHTML = '<div class="mtu-error"><b>Mindestens 2 Motoren vormerken.</b> Motor anzeigen und auf der Karte „＋ Vergleichen“ tippen.</div>';
+    return;
+  }
+  const facts = l.map(k => mtuDec.decode(k)).filter(r => r.ok).map(mtuFacts);
+  const head = `<tr><th></th>${facts.map((f, i) => `<th><button class="cmp-name" type="button" data-q="${esc(l[i])}">${esc(f.name)}</button>
+    <button class="cmp-x" type="button" aria-label="entfernen" data-cmp-toggle="${esc(l[i])}">×</button></th>`).join('')}</tr>`;
+  const body = CMP_ROWS.map(([grp, rows]) => {
+    const lines = rows.map(([k, label]) => {
+      const cells = facts.map(f => f.rows[k] || ['']);
+      if (cells.every(c => !c[0])) return '';
+      const same = cells.every(c => c[0] === cells[0][0]);
+      const nums = cells.map(c => typeof c[1] === 'number' ? c[1] : null);
+      const max = Math.max(...nums.filter(x => x != null));
+      const base = nums[0];
+      return `<tr class="${same ? 'same' : ''}"><th>${esc(label)}</th>${cells.map((c, i) => {
+        if (!c[0]) return '<td class="empty">–</td>';
+        const n = nums[i];
+        const delta = !same && i > 0 && n != null && base ? Math.round((n / base - 1) * 100) : null;
+        const top = !same && n != null && n === max && nums.filter(x => x != null).length > 1 && k !== 'weight';
+        return `<td class="${c[2] ? 'rw' : ''}${top ? ' top' : ''}">${c[2] ? '≈ ' : ''}${esc(c[0])}${delta != null && delta !== 0 ? `<em>${delta > 0 ? '+' : ''}${delta} %</em>` : ''}</td>`;
+      }).join('')}</tr>`;
+    }).join('');
+    return lines ? `<tr class="grp"><th colspan="${facts.length + 1}">${esc(grp)}</th></tr>${lines}` : '';
+  }).join('');
+  out.innerHTML = `<article class="mtu-card cmp-card">
+    <div class="mtu-head"><h2>Vergleich</h2><div class="sub">${facts.length} Motoren · ± % zum ersten Motor · höchster Wert fett</div></div>
+    <div class="cmp-wrap"><table class="cmp"><thead>${head}</thead><tbody>${body}</tbody></table></div>
+    <section class="mtu-sec mtu-src"><span class="rw-pill">Richtwert</span> mit „≈“ und gelbem Strich – grau = bei allen gleich. Auf dem Handy seitlich wischen.</section>
+  </article>`;
 }
 
 let ownModels = [];
@@ -211,13 +333,26 @@ function renderPicks() {
 
 function fromHash() {
   const h = decodeURIComponent(location.hash.replace(/^#/, ''));
+  const v = /^vergleich(?:=(.*))?$/.exec(h);
+  if (v) {
+    if (v[1]) cmpSave(v[1].split(',').map(x => MTUDecoder.normalize(x)).filter(Boolean).filter((x, i, a) => a.indexOf(x) === i));
+    renderCmpBar();
+    showCompare({ fromHash: true });
+    return;
+  }
   if (h) showMtu(h, { fromHash: true });
 }
 
 async function initMtu() {
   applyTheme('auto');
   document.getElementById('mtu-form').addEventListener('submit', e => { e.preventDefault(); showMtu(document.getElementById('mtu-input').value); document.activeElement.blur(); });
-  document.addEventListener('click', e => { const b = e.target.closest('[data-q]'); if (b) { showMtu(b.dataset.q); window.scrollTo({ top: 0, behavior: 'smooth' }); } });
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-cmp-toggle]');
+    if (t) { cmpToggle(t.dataset.cmpToggle); return; }
+    if (e.target.closest('[data-cmp-show]')) { showCompare(); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    const b = e.target.closest('[data-q]');
+    if (b) { showMtu(b.dataset.q); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  });
   window.addEventListener('hashchange', fromHash);
   try {
     const data = await fetch('mtu-motoren.json').then(r => r.json());
@@ -231,6 +366,7 @@ async function initMtu() {
   }
   await loadOwnModels();
   renderPicks();
+  renderCmpBar();
   fromHash();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('../sw.js').catch(() => {});
 }

@@ -96,7 +96,28 @@ const assert = (c, msg, errors) => { if (!c) errors.push('ASSERT: ' + msg); };
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
     assert(!overflow, `${label}: kein waagrechtes Scrollen`, errors);
 
-    // 7) Kachel auf der Startseite
+    // 7) Vergleich: zwei Motoren vormerken, Tabelle, Entfernen, Direktlink
+    await page.click('[data-cmp-toggle]');
+    await page.fill('#mtu-input', '12V 4000 M70');
+    await page.click('#mtu-form .btn');
+    await page.click('.mtu-head [data-cmp-toggle]');
+    const bar = await page.$eval('#mtu-cmpbar', el => [el.querySelectorAll('.cmp-chip').length, el.querySelector('[data-cmp-show]')?.disabled]);
+    assert(bar[0] === 2 && bar[1] === false, `${label}: Vergleichsleiste (${bar})`, errors);
+    await page.click('[data-cmp-show]');
+    const cmp = await page.evaluate(() => [document.querySelectorAll('table.cmp thead th').length, document.querySelector('table.cmp')?.textContent || '', location.hash,
+      document.querySelectorAll('table.cmp td.top').length, document.documentElement.scrollWidth > window.innerWidth + 1]);
+    assert(cmp[0] === 3 && /Leistung/.test(cmp[1]) && /%/.test(cmp[1]) && /^#vergleich=/.test(cmp[2]) && cmp[3] > 0 && !cmp[4], `${label}: Vergleichstabelle (${cmp.slice(0, 1)}, ${cmp[2]}, top ${cmp[3]}, overflow ${cmp[4]})`, errors);
+    await page.screenshot({ path: path.join(OUT, `${label}-vergleich.png`), fullPage: true });
+    await page.click('table.cmp .cmp-x');
+    const after = await page.evaluate(() => [document.querySelectorAll('#mtu-cmpbar .cmp-chip').length, !!document.querySelector('table.cmp')]);
+    assert(after[0] === 1 && !after[1], `${label}: Entfernen (${after})`, errors);
+    await page.goto(base + '/');
+    await page.goto(base + '/mtu/#vergleich=12V4000M70,16V2000M96L,8V2000M72');
+    await page.waitForSelector('table.cmp');
+    const link = await page.$$eval('table.cmp thead th', x => x.length);
+    assert(link === 4, `${label}: Direktlink Vergleich (${link})`, errors);
+
+    // 8) Kachel auf der Startseite
     await page.goto(base + '/');
     assert(await page.$('a.tile[href="mtu/"]'), `${label}: Kachel auf der Startseite`, errors);
     await ctx.close();

@@ -11,7 +11,7 @@ manifest.json, icons/             EIN Manifest/Icon für alles (Shortcuts zu den
 404.html                          GitHub Pages: unbekannte/alte Adressen (z.B. vor dem Umbau, Kleinschreibung zettel-job) → passende Stelle der App
 sw.js                             EIN Service Worker für alles (Scope = Wurzel); löscht nur eigene Caches; holt immer mit `cache: 'no-cache'` (Updates sofort, offline aus dem Cache)
 zettel/                           Bereich Zettel-Job (Doku unten)
-mtu/                              MTU-Decoder (Kachel auf der Startseite): Motorbezeichnung → Datenkarte; `mtu-decoder.js` + `mtu-motoren.json` (vom Nutzer geliefert, unverändert), `mtu.js` (Karte `resultCard`, Richtwert = Sicherheit mittel/niedrig oder berechnet), liest `zettel-job`/`befunde` nur lesend (Theme, Motortypen „Aus deinen Aufträgen“), Direktlink `mtu/#12V4000M70`; nutzt `../start.css`
+mtu/                              MTU-Decoder (Kachel auf der Startseite): Motorbezeichnung → Datenkarte; `mtu-decoder.js` + `mtu-motoren.json` (vom Nutzer geliefert, unverändert), `mtu.js` (Karte `resultCard`, Richtwert = Sicherheit mittel/niedrig oder berechnet), liest `zettel-job`/`befunde` nur lesend (Theme, Motortypen „Aus deinen Aufträgen“), Direktlink `mtu/#12V4000M70`; **Vergleich** bis 4 Motoren (Karte „＋ Vergleichen“, Leiste `renderCmpBar`, Tabelle `showCompare` aus `mtuFacts`, ± % zum ersten, höchster Wert fett, gleiche Werte grau; Liste in `localStorage[serviceApp.mtu.compare]`, Direktlink `mtu/#vergleich=12V4000M70,16V2000M96L`); nutzt `../start.css`
 befunde/                          Bereich Befunde (Doku: befunde/CLAUDE.md; Druck Deutsch/English je Auftrag, 13-lang) – übernommen aus dem Repo htt10-design/befunde
 tools/                            Tests (start-test, smoke-test, sync-test; tools/befunde/ für Befunde), pocketbase/ (Server-Migrationen beider Bereiche)
 ```
@@ -61,7 +61,7 @@ node tools/befunde/sync-test.js   # Befunde-Abgleich
 node tools/orderdata-test.js      # Auftragsdaten: Auftrag ↔ Zettel ↔ Befunde
 node tools/orderdata-flows-test.js  # Auftragsdaten über alle Eingabewege (eintippen, wechseln, Korrekturen, Löschen)
 node tools/holiday-test.js        # Feiertage im Einsatzland → Überstunden
-node tools/mtu-test.js            # MTU-Decoder: Karte, Richtwerte, Fehler, Militär, eigene Motortypen
+node tools/mtu-test.js            # MTU-Decoder: Karte, Richtwerte, Fehler, Militär, eigene Motortypen, Vergleich
 ```
 Screenshots landen in `.smoke/` (ignoriert).
 
