@@ -347,8 +347,8 @@ function reportHtml(order, opts) {
 
       ${photos.length ? `
       <div class="pr-block pr-photo-block">
-        <div class="pr-block-head"><span>Fotodokumentation</span><span class="pr-block-sum">${photos.length} ${photos.length === 1 ? 'Foto' : 'Fotos'}</span></div>
-        ${printPhotosHtml(photos.map((p, i) => ({ id: p.id, caption: `Bild ${i + 1}: ${p.caption}` })))}
+        ${printPhotosHtml(photos.map((p, i) => ({ id: p.id, caption: `Bild ${i + 1}: ${p.caption}` })),
+          `<div class="pr-block-head"><span>Fotodokumentation</span><span class="pr-block-sum">${photos.length} ${photos.length === 1 ? 'Foto' : 'Fotos'}</span></div>`)}
       </div>` : ''}
 
       ${opts.attach ? `<p class="pr-text"><b>Anlagen:</b> ${reportSheets(order).map((sh, i) => `Blatt ${i + 2} ${escapeHtml(printDocTitle(sh))}`).join(' · ')}</p>` : ''}

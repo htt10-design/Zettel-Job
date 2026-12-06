@@ -1010,6 +1010,12 @@ p.pr-text { border: 0; padding: 0; margin: 4pt 0; }
 .paper-doc .pr-report small.pr-eng { display: inline-block; border: .5pt solid #000; border-radius: 2pt; padding: 0 2pt; font-size: 7pt; margin-right: 2pt; }
 .paper-doc .pr-list.pr-points { margin-bottom: 0; }
 .pr-photo-block .pr-photos { border: 1.2pt solid #000; border-top: .5pt solid #000; padding: 5pt; margin: 0; }
+/* Fotos reihenweise umbrechen; Überschrift nie allein unten auf der Seite */
+.pr-photos { break-inside: avoid; page-break-inside: avoid; }
+.pr-photos + .pr-photos, .pr-keep + .pr-photos { margin-top: 6pt; }
+.pr-photo-block .pr-photos + .pr-photos, .pr-photo-block .pr-keep + .pr-photos { margin-top: 0; } /* jede Reihe ein geschlossener Kasten, auch beim Seitenumbruch */
+.pr-keep { break-inside: avoid; page-break-inside: avoid; }
+.pr-block-head { break-after: avoid; page-break-after: avoid; }
 
 
 /* ---------- Zahlenleiste (± über der Tastatur) ---------- */

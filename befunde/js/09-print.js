@@ -169,11 +169,17 @@ function printInspectHtml(order, sheet, cfg) {
     </div>`;
 }
 
-function printPhotosHtml(items) {
-  // items: [{ id, caption }]
+function printPhotosHtml(items, head) {
+  // items: [{ id, caption }]; Reihen zu je 4 Bildern, jede Reihe bleibt auf einer Seite.
+  // head (optional): Überschrift, die mit der ersten Reihe zusammenbleibt (kein Kopf allein unten auf der Seite)
   items = items.filter(x => photoUrls.get(x.id));
-  if (!items.length) return '';
-  return `<div class="pr-photos">${items.map(x => `<figure><img src="${photoUrls.get(x.id)}" alt=""><figcaption>${escapeHtml(x.caption)}</figcaption></figure>`).join('')}</div>`;
+  if (!items.length) return head || '';
+  const rows = [];
+  for (let i = 0; i < items.length; i += 4) {
+    rows.push(`<div class="pr-photos">${items.slice(i, i + 4).map(x => `<figure><img src="${photoUrls.get(x.id)}" alt=""><figcaption>${escapeHtml(x.caption)}</figcaption></figure>`).join('')}</div>`);
+  }
+  if (head) rows[0] = `<div class="pr-keep">${head}${rows[0]}</div>`;
+  return rows.join('');
 }
 
 function printFindingsHtml(sheet) {
