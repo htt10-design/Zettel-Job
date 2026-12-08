@@ -131,7 +131,7 @@ function reportShowsRating(order) {
 }
 
 function openReportDialog() {
-  const order = getActiveOrder();
+  const order = customerOrder(getActiveOrder()); // ohne interne Blätter
   if (!order.sheets.length) { showToast('Noch keine Blätter im Auftrag'); return; }
   const withRating = reportShowsRating(order);
   const auto = worstRating(order.sheets.map(s => sheetHasRating(s) ? sheetRating(order, s) : null).filter(Boolean));
@@ -254,6 +254,7 @@ function reportPoints(order, sheets) {
 }
 
 function reportHtml(order, opts) {
+  order = customerOrder(order);
   const s = appData.settings;
   const multi = order.engines.length > 1;
   // Blätter nach Motor und fester Reihenfolge (bei jedem Motor gleich)
@@ -367,6 +368,7 @@ function reportHtml(order, opts) {
 
 async function printReport(order, opts = {}) {
   flushSave();
+  order = customerOrder(order);
   await Promise.all(collectPhotoIds(order).map(id => photoUrl(id)));
   const total = order.sheets.length + 1;
   let html = reportHtml(order, opts);
@@ -399,7 +401,7 @@ function reportViewOpts(order) {
 }
 
 async function renderReportView() {
-  const order = getActiveOrder();
+  const order = customerOrder(getActiveOrder());
   const body = document.getElementById('report-body');
   if (!order) { showView('orders'); return; }
   setTopbarTitle('Bericht ' + (order.orderNo || ''));

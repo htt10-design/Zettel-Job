@@ -65,6 +65,7 @@ function specialInit(order, sheet, src) {
   }
   if (t.special === 'general') sheet.data.reason = sheet.data.reason || 'Durchsicht';
   if (t.special === 'parts' && !Array.isArray(sheet.data.items)) sheet.data.items = [];
+  if (t.special === 'assembly') sheet.data.steps = []; // Kopie startet leer (Fotos gehören zum Original)
 }
 
 function specialEditorHtml(order, sheet, kind) {
@@ -74,6 +75,7 @@ function specialEditorHtml(order, sheet, kind) {
   if (kind === 'serials') return serialEditorHtml(order, sheet);
   if (kind === 'general') return generalEditorHtml(order, sheet);
   if (kind === 'parts') return partsEditorHtml(order, sheet);
+  if (kind === 'assembly') return asmEditorHtml(order, sheet);
   return '';
 }
 
@@ -102,6 +104,7 @@ function specialProgress(order, sheet) {
   if (t.special === 'serials') { const g = sheet.data.groups || []; return g.reduce((s, x) => s + x.rows.filter(r => r.sn || r.snNew).length, 0) + ' Seriennummern'; }
   if (t.special === 'general') { const n = Object.values(sheet.data.check || {}).filter(c => c && c.rating).length; return n ? n + ' Punkte geprüft' : ''; }
   if (t.special === 'parts') return partsSummaryText(sheet);
+  if (t.special === 'assembly') return asmProgressText(sheet);
   return '';
 }
 

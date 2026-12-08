@@ -397,6 +397,7 @@ function headSdtPageHtml(order, sheet) {
 
 function printSheetHtml(order, sheet, idx, total) {
   const t = getType(sheet.type);
+  if (t.special === 'assembly') return asmPrintPageHtml(order, sheet, idx, total);
   if (t.special === 'head' && headPrintStyle(order, sheet) === 'sdt') return headSdtPageHtml(order, sheet);
   let body = '';
   if (showMeasure(sheet)) body += t.measure.map(cfg => printMeasureHtml(order, sheet, cfg)).join('');
@@ -509,10 +510,11 @@ async function printSheets(sheets, opts = {}) {
   let html = cover ? printCoverHtml(order, sheets) : '';
   html += pages.map((s, i) => s.combined ? combinedPartsPageHtml(order, s, i + 1 + off, total) : printSheetHtml(order, s, i + 1 + off, total)).join('');
   const area = document.getElementById('print-area');
-  area.innerHTML = printFrame(bfLocalize(html, orderPrintLang(order)));
+  const lang = sheets.every(isInternalSheet) ? 'de' : orderPrintLang(order); // interne Blätter bleiben deutsch
+  area.innerHTML = printFrame(bfLocalize(html, lang));
   await Promise.all([...area.querySelectorAll('img')].map(img => img.complete ? null : new Promise(r => { img.onload = img.onerror = r; })));
   const title = document.title;
-  document.title = (orderPrintLang(order) === 'en' ? ['Inspection', order.orderNo] : ['Befund', order.orderNo, sheets.length === 1 ? getType(sheets[0].type).label : 'Bericht']).filter(Boolean).join(' ').replace(/[\\/:]/g, '-');
+  document.title = (lang === 'en' ? ['Inspection', order.orderNo] : ['Befund', order.orderNo, sheets.length === 1 ? getType(sheets[0].type).label : 'Bericht']).filter(Boolean).join(' ').replace(/[\\/:]/g, '-');
   setTimeout(() => {
     window.print();
     document.title = title;
@@ -556,8 +558,8 @@ function printAllParts() {
 }
 
 function openPrintChooser() {
-  const order = getActiveOrder();
-  if (!order.sheets.length) { showToast('Noch keine Blätter im Auftrag'); return; }
+  const order = customerOrder(getActiveOrder()); // interne Blätter druckt man aus dem Blatt selbst
+  if (!order.sheets.length) { showToast('Nur interne Blätter – bitte aus dem Blatt heraus drucken'); return; }
   openModal(`
     <h2 class="modal-title">Drucken / PDF</h2>
     <p class="muted small-text">Im Druckdialog „Als PDF speichern“ wählen, um eine PDF-Datei zu erhalten.</p>
@@ -573,7 +575,7 @@ function openPrintChooser() {
 }
 
 function printChosen() {
-  const order = getActiveOrder();
+  const order = customerOrder(getActiveOrder());
   const ids = [...document.querySelectorAll('.pc-item input:checked')].map(i => i.value);
   const cover = document.getElementById('pc-cover').checked;
   const mergeParts = !!(document.getElementById('pc-merge') || {}).checked;

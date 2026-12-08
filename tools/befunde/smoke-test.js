@@ -69,6 +69,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
     // Alle Blattarten anlegen
     const types = await page.evaluate(() => SHEET_TYPES.map(t => t.id));
     const PAIRS = types.filter(t => t === 'nozzles' || t === 'head').length; // je ein zusätzliches Ausgangsblatt
+    const INTERN = await page.evaluate(() => SHEET_TYPES.filter(t => t.internal).length); // nie in Druckauswahl/Bericht
     for (const t of types) {
       await page.click('.add-sheet-btn');
       await page.click(`.type-tile[onclick="chooseSheetType('${t}')"]`);
@@ -325,6 +326,74 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
     assert(parts[0] === 'order,open' && parts[1] === 'bad' && /Bestellen: Kolbenring \(A3\)/.test(parts[2]) && /Klären: Ladeluftkühler/.test(parts[2]), 'Bestellliste: Status, Bewertung, Handlungsbedarf: ' + parts.join(' / '), errors);
     await shot('15-parts');
 
+    // Demontage / Zusammenbau (intern): Schritte, Bausteine, Foto markieren, Einbau-Checkliste, eigener Druck
+    await page.evaluate(() => openSheet(getActiveOrder().sheets.find(s => s.type === 'assembly').id));
+    await page.waitForSelector('.asm-card');
+    const asmEmpty = await page.evaluate(() => [!!document.querySelector('.asm-intern'), !document.querySelector('.sign-grid'), !document.getElementById('auto-rating')]);
+    assert(asmEmpty.every(Boolean), 'Zusammenbau: Hinweis intern, keine Bewertung/Unterschrift: ' + asmEmpty, errors);
+    await page.click('.asm-add .btn-soft');
+    await page.fill('.asm-step .asm-title >> nth=0', 'Ladeluftleitung B');
+    await page.click('.asm-step .tag[data-val="bolts"] >> nth=0');
+    await page.fill('.asm-step input[data-bind$=".bolts"]', '6× M10×40');
+    await page.click('.asm-step .tag[data-val="shim"] >> nth=0');
+    await page.fill('.asm-step input[data-bind$=".shim"]', '0,30 mm');
+    await page.click('.asm-step .tag[data-val="box"] >> nth=0');
+    await page.fill('.asm-step input[data-bind$=".box"]', 'Kiste 3');
+    await page.click('.asm-add .btn-soft');
+    const asm2 = await page.evaluate(() => { const st = getActiveSheet().data.steps; return [st.length, st[0].title, st[0].bolts, st[1].box, (st[1].tags || []).join()]; });
+    assert(asm2[0] === 2 && asm2[1] === 'Ladeluftleitung B' && asm2[2] === '6× M10×40' && asm2[3] === 'Kiste 3' && asm2[4] === 'box', 'Zusammenbau: Schritte + Bausteine, Ablage übernommen: ' + asm2, errors);
+    // Foto einhängen (wie aus der Kamera) und markieren
+    await page.evaluate(async () => {
+      const c = document.createElement('canvas'); c.width = 800; c.height = 600;
+      const g = c.getContext('2d'); g.fillStyle = '#567'; g.fillRect(0, 0, 800, 600); g.fillStyle = '#ccc'; g.fillRect(200, 150, 400, 300);
+      const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .8));
+      await saveFile('ph_asmtest', blob);
+      getActiveSheet().data.steps[0].photos.push('ph_asmtest');
+      touchSheet(getActiveSheet()); renderSheet();
+    });
+    await page.click('.asm-ph >> nth=0');
+    await page.click('.modal-actions .btn-soft'); // ✏️ Markieren
+    await page.waitForSelector('#mk-svg');
+    await page.waitForTimeout(200);
+    const box = await page.locator('#mk-svg').boundingBox();
+    await page.mouse.move(box.x + box.width * .2, box.y + box.height * .2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * .5, box.y + box.height * .5, { steps: 5 });
+    await page.mouse.up();
+    await page.click('[data-mk-tool="num"]');
+    await page.mouse.click(box.x + box.width * .7, box.y + box.height * .3);
+    await page.click('[data-mk-tool="text"]');
+    await page.fill('#mk-text', 'Beilage 0,3');
+    await page.mouse.click(box.x + box.width * .3, box.y + box.height * .8);
+    await shot('16-markieren');
+    await page.click('.modal-actions .btn-primary'); // Speichern
+    const mk = await page.evaluate(() => { const m = getActiveSheet().data.steps[0].marks.ph_asmtest; return [m && m.items.map(i => i.t).join(), m && m.ar, !!document.querySelector('.asm-ph .mk-wrap.marked svg')]; });
+    assert(mk[0] === 'arrow,num,text' && Math.abs(mk[1] - 1.333) < .01 && mk[2], 'Zusammenbau: Pfeil, Nummer, Text auf dem Foto: ' + mk, errors);
+    // Einbau: umgekehrte Reihenfolge, abhaken
+    await page.evaluate(() => setAsmView('in'));
+    const order1 = await page.evaluate(() => [...document.querySelectorAll('.asm-in .asm-in-title b')].map(b => b.textContent));
+    assert(order1.length === 2 && order1[1] === 'Ladeluftleitung B', 'Einbau in umgekehrter Reihenfolge: ' + order1, errors);
+    await page.click('.asm-in >> nth=1 >> .asm-done');
+    await page.fill('.asm-in input[data-bind$=".shimNew"]', '0,35 mm');
+    const prog = await page.evaluate(() => [document.querySelector('.asm-progress b')?.textContent, !!getActiveSheet().data.steps[0].done, getActiveSheet().data.steps[0].shimNew, sheetProgress(getActiveOrder(), getActiveSheet())]);
+    assert(prog[0] === '1 von 2 eingebaut' && prog[1] && prog[2] === '0,35 mm' && prog[3] === '1/2 eingebaut', 'Einbau abgehakt, Fortschritt: ' + prog, errors);
+    await shot('17-einbau');
+    // eigener Druck: deutsch, „NUR INTERN“, Markierungen im Bild
+    await page.evaluate(() => { window.print = () => { window.__printed = true; }; window.__printed = false; printSheets([getActiveSheet()]); });
+    await page.waitForFunction(() => window.__printed, null, { timeout: 5000 }).catch(() => errors.push('Zusammenbau: Druck nicht ausgelöst'));
+    const apr = await page.evaluate(() => { const a = document.getElementById('print-area'); return [/NUR INTERN/.test(a.textContent), /Zusammenbau-Anleitung/.test(a.textContent), !!a.querySelector('.asm-pr-photos .mk-wrap.marked svg'), /☑ eingebaut/.test(a.textContent), /0,30 mm → neu 0,35 mm/.test(a.textContent)]; });
+    assert(apr.every(Boolean), 'Zusammenbau-Druck: intern, Anleitung, Markierung, Haken, Beilage alt→neu: ' + apr, errors);
+    if (label === 'desktop') {
+      await page.emulateMedia({ media: 'print' });
+      await page.pdf({ path: path.join(OUT, 'zusammenbau.pdf'), format: 'A4', printBackground: true });
+      await page.emulateMedia({ media: 'screen' });
+    }
+    // Karte im Auftrag: „intern“ statt Bewertung
+    await page.click('#btn-back');
+    await page.waitForSelector('#view-order.active');
+    const card = await page.evaluate(() => [...document.querySelectorAll('.sheet-card')].some(c => /Demontage/.test(c.textContent) && c.querySelector('.intern-badge')));
+    assert(card, 'Auftrag: Blattkarte mit „intern“', errors);
+
     // Kurbelwelle Zapfen: Lageranzahl V16 = 9 Grundlager, 8 Hublager
     await page.evaluate(() => openSheet(getActiveOrder().sheets.find(s => s.type === 'kw_journal').id));
     const kw = await page.evaluate(() => [document.querySelectorAll('[data-mkey="kgl"] tbody tr').length, document.querySelectorAll('[data-mkey="khl"] tbody tr').length]);
@@ -341,7 +410,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
     await page.click('.modal-actions .btn-primary');
     await page.waitForFunction(() => window.__printed, null, { timeout: 5000 }).catch(() => errors.push('Druck nicht ausgelöst'));
     const pages = await page.evaluate(() => document.querySelectorAll('#print-area .pr-page').length);
-    assert(pages === types.length + PAIRS + 1, `Druck: Deckblatt + ${types.length + PAIRS} Blätter (${pages})`, errors);
+    assert(pages === types.length + PAIRS - INTERN + 1, `Druck: Deckblatt + ${types.length + PAIRS - INTERN} Blätter ohne interne (${pages})`, errors);
     if (label === 'desktop') {
       await page.emulateMedia({ media: 'print' });
       await page.pdf({ path: path.join(OUT, 'druck-alle-blaetter.pdf'), format: 'A4', printBackground: true });
@@ -357,7 +426,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
     await page.click('.modal-actions .btn-primary');
     await page.waitForFunction(() => window.__printed, null, { timeout: 5000 }).catch(() => errors.push('Bericht: Druck nicht ausgelöst'));
     const rep = await page.evaluate(() => [document.querySelectorAll('#print-area .pr-page').length, document.querySelector('.pr-report').textContent]);
-    assert(rep[0] === types.length + PAIRS + 1, `Bericht + ${types.length + PAIRS} Anlagen (${rep[0]})`, errors);
+    assert(rep[0] === types.length + PAIRS - INTERN + 1, `Bericht + ${types.length + PAIRS - INTERN} Anlagen ohne interne (${rep[0]})`, errors);
+    assert(!/Demontage|Zusammenbau|NUR INTERN/.test(rep[1]) && !await page.evaluate(() => /NUR INTERN|Zusammenbau-Anleitung|Ausbau-Protokoll/.test(document.getElementById('print-area').textContent)), 'Bericht ohne internes Blatt', errors);
     assert(/außer Toleranz: Zyl\. A2/.test(rep[1]) && /gutem Zustand/.test(rep[1]) && /Handlungsbedarf/.test(rep[1]), 'Bericht enthält Ergebnis, Fazit, Handlungsbedarf', errors);
     assert(!/\d\. (Ergebnis|Durchgeführte)/.test(rep[1]) && !/Bewertung/.test(rep[1]) && /Erforderlich/.test(rep[1]) && /Fürs nächste Mal:\s*Ladeluftkühler/.test(rep[1]),
       'Bericht ohne Nummerierung, ohne Bewertung (Standard), mit Gruppen und „Fürs nächste Mal“', errors);
@@ -376,7 +446,7 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
     const rv = await page.evaluate(() => [document.querySelectorAll('#paper .pr-page').length, getComputedStyle(document.querySelector('#paper .pr-title')).textDecorationLine]);
     assert(rv[0] === 1 && /underline/.test(rv[1]), 'Berichtsansicht zeigt Papierseite im Druckstil: ' + rv, errors);
     await page.click('#view-report .chip >> nth=1');
-    await page.waitForFunction(n => document.querySelectorAll('#paper .pr-page').length === n, types.length + PAIRS + 1, { timeout: 5000 }).catch(() => errors.push('Berichtsansicht + alle Blätter'));
+    await page.waitForFunction(n => document.querySelectorAll('#paper .pr-page').length === n, types.length + PAIRS - INTERN + 1, { timeout: 5000 }).catch(() => errors.push('Berichtsansicht + alle Blätter'));
     await shot('16-report-view');
 
     // Büro: Auftrag als Datei senden → anderes Gerät lädt sie → Link öffnet Bericht

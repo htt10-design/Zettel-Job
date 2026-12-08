@@ -85,7 +85,7 @@ function orderListHtml(list, total) {
         <div class="sc-bottom">
           <span class="sc-hours">${o.sheets.length} ${o.sheets.length === 1 ? 'Blatt' : 'Blätter'}</span>
           <span class="sc-badges">
-            ${o.sheets.length ? `<span class="sc-report" role="button" onclick="event.stopPropagation();openReportView('${o.id}','report')">📄 Bericht</span>` : ''}
+            ${customerOrder(o).sheets.length ? `<span class="sc-report" role="button" onclick="event.stopPropagation();openReportView('${o.id}','report')">📄 Bericht</span>` : ''}
             ${bad ? `<span class="badge rb-bad">${bad}× n.i.O.</span>` : ''}
             ${obs ? `<span class="badge rb-obs">${obs}× beobachten</span>` : ''}
             ${!bad && !obs && ratings.some(r => r === 'ok') ? '<span class="badge rb-ok">i.O.</span>' : ''}
@@ -268,7 +268,7 @@ function renderOrder() {
     <button class="btn btn-soft block add-sheet-btn" onclick="openAddSheet()">
       <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> Blatt hinzufügen${tab === 'all' ? '' : ' für ' + escapeHtml(engineLabel(order, tab))}
     </button>
-    ${order.sheets.length ? `
+    ${customerOrder(order).sheets.length ? `
     <button class="report-card" onclick="openReportDialog()">
       <span class="rc-icon">${icon('doc')}</span>
       <span class="rc-text"><b>Befundbericht erstellen</b><small>Alle Blätter zusammengefasst: Ergebnis, Handlungsbedarf, Empfehlung, Fotos – drucken oder als PDF</small></span>
@@ -323,7 +323,7 @@ function sheetCardHtml(order, s) {
         <span class="sc-title">${escapeHtml(t.label)}${s.subtitle ? ' – ' + escapeHtml(s.subtitle) : ''}</span>
         <span class="sc-sub">${escapeHtml(filled)}</span>
       </span>
-      ${ratingBadge(r, r ? null : 'offen')}
+      ${t.internal ? '<span class="intern-badge">🔒 intern</span>' : ratingBadge(r, r ? null : 'offen')}
     </button>`;
 }
 

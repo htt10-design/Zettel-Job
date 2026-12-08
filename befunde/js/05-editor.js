@@ -118,7 +118,8 @@ function renderSheet() {
       </div>` : ''}
       <div class="grid-2">
         ${field('Datum', 'date', sheet.date, { type: 'date' })}
-        ${field('Zusatz im Titel (optional)', 'subtitle', sheet.subtitle, { placeholder: 'z.B. A-Seite, nach Montage …', rerender: false })}
+        ${t.internal ? field('Baugruppe', 'subtitle', sheet.subtitle, { placeholder: 'z.B. Turbolader B, Zylinderkopf A3 …', rerender: false })
+          : field('Zusatz im Titel (optional)', 'subtitle', sheet.subtitle, { placeholder: 'z.B. A-Seite, nach Montage …', rerender: false })}
       </div>
     </div>`;
 
@@ -144,8 +145,8 @@ function renderSheet() {
   if (showMeasure(sheet)) html += t.measure.map(cfg => measureCardHtml(order, sheet, cfg, e)).join('');
   if (showInspect(sheet)) html += t.inspect.map(cfg => inspectCardHtml(order, sheet, cfg)).join('');
   if (t.special) html += specialEditorHtml(order, sheet, t.special);
-  if (t.special !== 'parts') html += findingsCardHtml(sheet, t);
-  html += closingCardHtml(order, sheet);
+  if (t.special !== 'parts' && !t.internal) html += findingsCardHtml(sheet, t);
+  if (!t.internal) html += closingCardHtml(order, sheet); // interne Blätter: keine Bewertung, keine Unterschriften
   html += `
     <div class="editor-footer">
       <button class="btn btn-ghost" onclick="printSheets([getActiveSheet()])">${'<svg viewBox="0 0 24 24"><path d="M7 9V3h10v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M7 14h10v7H7z"/></svg>'} Drucken</button>

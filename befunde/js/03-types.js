@@ -27,6 +27,7 @@ const ICONS = {
   cam: '<path d="M3 12h4M17 12h4"/><path d="M7 12a4 3 0 1 0 5-3l3-1"/><circle cx="15" cy="12" r="2"/>',
   nozzle: '<path d="M10 3h4v8l2 3v2H8v-2l2-3z"/><path d="M12 16v2M9 21l3-3 3 3"/>',
   head: '<rect x="4" y="5" width="16" height="10" rx="1.5"/><path d="M8 15v4M12 15v4M16 15v4M7 9h2M15 9h2"/>',
+  wrench: '<path d="M14.5 5.5a4 4 0 0 0-5.3 5.3L3 17l4 4 6.2-6.2a4 4 0 0 0 5.3-5.3l-2.6 2.6-2.8-.8-.8-2.8z"/>',
   rocker: '<path d="M3 13l9-4 9 2"/><circle cx="12" cy="9.5" r="2.2"/><path d="M12 12v8M8 20h8"/><path d="M3 13v3M21 11v3"/>'
 };
 function icon(name) { return `<svg viewBox="0 0 24 24">${ICONS[name] || ICONS.doc}</svg>`; }
@@ -39,7 +40,8 @@ const GROUPS = [
   { id: 'nw', label: 'Nockenwelle' },
   { id: 'zk', label: 'Zylinderkopf' },
   { id: 'vt', label: 'Ventiltrieb' },
-  { id: 'esp', label: 'Einspritzung' }
+  { id: 'esp', label: 'Einspritzung' },
+  { id: 'intern', label: 'Nur intern (für den Mechaniker)' }
 ];
 
 // Typische Befunde zum Antippen (Sichtprüfung)
@@ -213,10 +215,20 @@ const SHEET_TYPES = [
     id: 'nozzles', group: 'esp', icon: 'nozzle', label: 'Druckprobe Einspritzdüsen',
     desc: 'Eingangs- + Ausgangsprotokoll: Prüfdruck, Prüfmedium, Düsen-Nr., Befund · Förderbeginn optional',
     special: 'nozzles'
+  },
+  {
+    id: 'assembly', group: 'intern', icon: 'wrench', label: 'Demontage / Zusammenbau',
+    desc: 'Nur intern: beim Ausbau Fotos mit Markierungen & Notizen – beim Einbau als Checkliste',
+    special: 'assembly', internal: true
   }
 ];
 
 function getType(id) { return SHEET_TYPES.find(t => t.id === id) || SHEET_TYPES[0]; }
+// Interne Blätter (z.B. Demontage / Zusammenbau) gehören nie in Bericht, Deckblatt oder Druckauswahl für den Kunden
+function isInternalSheet(s) { return !!(s && getType(s.type).internal); }
+function customerOrder(order) {
+  return order && order.sheets.some(isInternalSheet) ? Object.assign({}, order, { sheets: order.sheets.filter(s => !isInternalSheet(s)) }) : order;
+}
 function typeHasMeasure(t) { return !!(t.measure && t.measure.length); }
 function typeHasInspect(t) { return !!(t.inspect && t.inspect.length); }
 function typeModes(t) { return typeHasMeasure(t) && typeHasInspect(t); }
@@ -238,6 +250,7 @@ function sheetKindText(sheet) {
   if (t.special === 'general') return 'Befundblatt';
   if (t.special === 'serials') return 'Bauteilliste';
   if (t.special === 'parts') return 'Bestellliste';
+  if (t.internal) return 'Nur intern';
   if (t.special === 'endoscopy') return 'Befundblatt';
   if (t.special === 'nozzles' || t.special === 'head') return nozzleStageLabel(sheet); // kurz, damit es auf dem Handy nicht abgeschnitten wird
   if (!typeModes(t)) return 'Messblatt';
