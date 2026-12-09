@@ -159,6 +159,8 @@ function openReportDialog() {
     <p class="muted small-text">${r ? '' : auto ? 'Automatisch aus den Blättern: ' + escapeHtml(ratingLabel(auto)) : 'Noch keine Bewertung in den Blättern.'}</p>` : ''}
     <label class="check"><input type="checkbox" id="rep-photos" ${order.reportPhotos === false ? '' : 'checked'}> Fotodokumentation einfügen</label>
     <label class="check"><input type="checkbox" id="rep-attach" ${order.reportAttach ? 'checked' : ''}> Alle Mess- und Befundblätter als Anlage anhängen</label>
+    <label class="check"><input type="checkbox" id="rep-sign" ${order.reportSign ? 'checked' : ''} ${appData.settings.ownSignature ? '' : 'disabled'}> Bericht mit meiner Unterschrift unterschreiben</label>
+    ${appData.settings.ownSignature ? '' : '<p class="muted small-text">Keine Unterschrift hinterlegt – in den Einstellungen unter „Prüfer“ möglich.</p>'}
     <div class="modal-actions">
       <button class="btn btn-ghost" onclick="viewReportFromDialog()">👁 Ansehen</button>
       <button class="btn btn-primary" onclick="printReportFromDialog()">🖨️ Bericht drucken</button>
@@ -177,6 +179,8 @@ function keepReportChecks(order) {
   const at = document.getElementById('rep-attach');
   if (ph) order.reportPhotos = ph.checked;
   if (at) order.reportAttach = at.checked;
+  const sg = document.getElementById('rep-sign');
+  if (sg && !sg.disabled) order.reportSign = sg.checked;
 }
 
 function toggleReportRating(on) {
@@ -277,7 +281,8 @@ function reportHtml(order, opts) {
   });
 
   const engRows = order.engines.map((e, i) => `<tr><th>${escapeHtml(engineLabel(order, i))}</th><td>${escapeHtml(engineTypeText(e))}</td><th>Motornr. / Betriebsstd.</th><td>${escapeHtml([e.number, e.hours ? e.hours + ' Bh' : ''].filter(Boolean).join(' · '))}</td></tr>`).join('');
-  const sig = s.ownSignature;
+  // Unterschrift nur, wenn im Dialog „Bericht unterschreiben“ gewählt (order.reportSign) und eine hinterlegt ist
+  const sig = order.reportSign ? s.ownSignature : null;
   const dates = sheets.map(sh => sh.date).filter(Boolean).sort();
   const period = dates.length ? (dates[0] === dates[dates.length - 1] ? formatDate(dates[0]) : formatDate(dates[0]) + ' – ' + formatDate(dates[dates.length - 1])) : formatDate(order.date);
 

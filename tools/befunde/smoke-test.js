@@ -480,11 +480,16 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
       appData.settings.nameOnSheets = 'always'; const a = [has(), rep()];
       appData.settings.nameOnSheets = 'withSign'; const b = [has(), rep()];
       s0.signWorker = { img: 'data:image/png;base64,AA==', name: 'Erika Prüftest' }; appData.settings.ownSignature = 'data:image/png;base64,AA==';
-      const c = [has(), rep()];
+      const keepRs = o.reportSign; o.reportSign = false;
+      const img = () => /Unterschrift Prüfer:<\/b><div class="pr-sig"><img/.test(reportHtml(o, {}));
+      const c = [has(), rep(), img()];
+      o.reportSign = true;
+      const d = [rep(), img()];
+      o.reportSign = keepRs;
       Object.assign(appData.settings, { name: keep.name, ownSignature: keep.own, nameOnSheets: keep.mode }); s0.signWorker = keep.sig;
-      return [...a, ...b, ...c];
+      return [...a, ...b, ...c, ...d];
     });
-    assert(nm.join() === 'true,true,false,false,true,true', 'Name auf den Blättern (immer/ohne Unterschrift/mit): ' + nm, errors);
+    assert(nm.join() === 'true,true,false,false,true,false,false,true,true', 'Name auf den Blättern (immer/ohne/Blatt unterschrieben, Bericht nur mit „unterschreiben“): ' + nm, errors);
 
     // Büro: Auftrag als Datei senden → anderes Gerät lädt sie → Link öffnet Bericht
     if (label === 'desktop') {
