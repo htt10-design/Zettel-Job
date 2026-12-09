@@ -449,6 +449,25 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
     await page.waitForFunction(n => document.querySelectorAll('#paper .pr-page').length === n, types.length + PAIRS - INTERN + 1, { timeout: 5000 }).catch(() => errors.push('Berichtsansicht + alle Blätter'));
     await shot('16-report-view');
 
+    // Berichtsansicht „Auswahl“: nur gewählte Blätter, optional Bericht vorne, Druck = Auswahl
+    await page.click('#view-report .chip >> nth=2');
+    await page.waitForSelector('.rv-pick');
+    const pk0 = await page.evaluate(() => [document.querySelectorAll('#paper .pr-page').length, !!document.querySelector('#paper .rv-empty'), document.querySelectorAll('.rv-pick-list input').length]);
+    assert(pk0[0] === 0 && pk0[1] && pk0[2] === types.length + PAIRS - INTERN, 'Auswahl startet leer, ohne interne Blätter: ' + pk0, errors);
+    await page.check('.rv-pick-list input >> nth=0');
+    await page.check('.rv-pick-list input >> nth=2');
+    const pk1 = await page.evaluate(() => [document.querySelectorAll('#paper .pr-page').length, !!document.querySelector('#paper .pr-report'), document.querySelector('.rv-pick summary').textContent]);
+    assert(pk1[0] === 2 && !pk1[1] && /2 von/.test(pk1[2]), 'Auswahl: 2 Blätter ohne Bericht: ' + pk1, errors);
+    await page.check('.rv-pick > .check input');
+    const pk2 = await page.evaluate(() => [document.querySelectorAll('#paper .pr-page').length, !!document.querySelector('#paper .pr-report'), /3 von 3/.test(document.getElementById("paper").textContent)]);
+    assert(pk2[0] === 3 && pk2[1] && pk2[2], 'Auswahl: Bericht vorne + 2 Blätter, Seitenzahlen: ' + pk2, errors);
+    await page.evaluate(() => { window.__printed = false; printReportView(); });
+    await page.waitForFunction(() => window.__printed, null, { timeout: 5000 }).catch(() => errors.push('Auswahl: Druck nicht ausgelöst'));
+    const pk3 = await page.evaluate(() => document.querySelectorAll('#print-area .pr-page').length);
+    assert(pk3 === 3, 'Auswahl: Druck enthält genau die Auswahl (' + pk3 + ')', errors);
+    await shot('16b-report-pick');
+    await page.click('#view-report .chip >> nth=0');
+
     // Büro: Auftrag als Datei senden → anderes Gerät lädt sie → Link öffnet Bericht
     if (label === 'desktop') {
       await page.evaluate(() => { navigator.canShare = null; });

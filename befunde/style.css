@@ -1267,3 +1267,16 @@ p.pr-text { border: 0; padding: 0; margin: 4pt 0; }
 .paper-doc .asm-pr-photos .mk-wrap { display: block; width: 100%; border: .5pt solid #000; }
 .paper-doc .asm-pr-photos .mk-wrap img { width: 100%; height: auto; display: block; }
 .paper-doc .asm-pr-photos .mk-wrap.marked img { height: 100%; }
+
+/* Berichtsansicht: Auswahl einzelner Blätter */
+.rv-pick { margin-bottom: 12px; }
+.rv-pick-list { display: grid; gap: 2px; margin: 6px 0; }
+.rv-pick-list .check { align-items: center; }
+.rv-pick-btns { display: flex; gap: 6px; margin: 4px 0 6px; }
+.rv-empty { padding: 60px 20px; text-align: center; color: #666; font-size: 18px; }
+.rv-bar .chips { overflow: visible; }
+.rv-bar .chip { white-space: nowrap; }
+@media (max-width: 600px) {
+  .rv-bar .chips { flex: 1 1 100%; }
+  .rv-bar .btn { flex: 1; }
+}

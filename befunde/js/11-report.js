@@ -371,13 +371,17 @@ async function printReport(order, opts = {}) {
   order = customerOrder(order);
   await Promise.all(collectPhotoIds(order).map(id => photoUrl(id)));
   const total = order.sheets.length + 1;
-  let html = reportHtml(order, opts);
-  if (opts.attach) html += reportSheets(order).map((sh, i) => printSheetHtml(order, sh, i + 2, total)).join(''); // Anlagen in Berichtsreihenfolge
+  let html;
+  if (opts.html) html = opts.html(); // Auswahl aus der Berichtsansicht
+  else {
+    html = reportHtml(order, opts);
+    if (opts.attach) html += reportSheets(order).map((sh, i) => printSheetHtml(order, sh, i + 2, total)).join(''); // Anlagen in Berichtsreihenfolge
+  }
   const area = document.getElementById('print-area');
   area.innerHTML = printFrame(bfLocalize(html, orderPrintLang(order)));
   await Promise.all([...area.querySelectorAll('img')].map(img => img.complete ? null : new Promise(r => { img.onload = img.onerror = r; })));
   const title = document.title;
-  document.title = ['Befundbericht', order.orderNo, order.vessel].filter(Boolean).join(' ').replace(/[\\/:]/g, '-');
+  document.title = [opts.title ? 'Befund ' + opts.title : 'Befundbericht', order.orderNo, order.vessel].filter(Boolean).join(' ').replace(/[\\/:]/g, '-');
   setTimeout(() => { window.print(); document.title = title; }, 60);
 }
 
@@ -385,7 +389,82 @@ async function printReport(order, opts = {}) {
 // Berichtsansicht in der App (digital lesen, z.B. im Büro)
 // Gleiche Darstellung wie der Druck – als Papierseiten auf dem Bildschirm.
 // =====================================================================
-let reportViewMode = 'report'; // 'report' = nur Bericht · 'all' = Bericht + alle Blätter
+let reportViewMode = 'report'; // 'report' = nur Bericht · 'all' = Bericht + alle Blätter · 'pick' = Auswahl
+
+// Auswahl je Auftrag (nur Gerät): { ids: [Blatt-IDs], withReport: Befundbericht vorne? }
+const reportPickSel = {};
+function reportPick(order) {
+  if (!reportPickSel[order.id]) {
+    let v = null;
+    try { v = JSON.parse(localStorage.getItem('befunde.reportPick.' + order.id) || 'null'); } catch (e) { /* egal */ }
+    reportPickSel[order.id] = v && Array.isArray(v.ids) ? v : { ids: [], withReport: false };
+  }
+  const p = reportPickSel[order.id];
+  p.ids = p.ids.filter(id => order.sheets.some(s => s.id === id)); // gelöschte Blätter vergessen
+  return p;
+}
+function saveReportPick(order) {
+  try { localStorage.setItem('befunde.reportPick.' + order.id, JSON.stringify(reportPickSel[order.id])); } catch (e) { /* egal */ }
+}
+// Ausgewählte Blätter in Berichtsreihenfolge
+function reportPickSheets(order) {
+  const p = reportPick(order);
+  return reportSheets(order).filter(sh => p.ids.includes(sh.id));
+}
+
+function reportPickHtml(order) {
+  const p = reportPick(order);
+  const multi = order.engines.length > 1;
+  return `
+    <details class="card collapse rv-pick" ${p.ids.length || p.withReport ? '' : 'open'}>
+      <summary class="card-title">Auswahl: ${p.withReport ? 'Bericht + ' : ''}${p.ids.length} von ${order.sheets.length} Blättern</summary>
+      <label class="check"><input type="checkbox" ${p.withReport ? 'checked' : ''} onchange="setReportPickReport(this.checked)"> <b>Befundbericht</b> (Zusammenfassung) vorne</label>
+      <div class="rv-pick-list">${reportSheets(order).map(sh => `
+        <label class="check"><input type="checkbox" ${p.ids.includes(sh.id) ? 'checked' : ''} onchange="toggleReportPick('${sh.id}', this.checked)">
+          ${multi ? engineChip(order, sh.engine || 0) + ' ' : ''}${escapeHtml(getType(sh.type).label)}${sh.subtitle ? ' – ' + escapeHtml(sh.subtitle) : ''} <small class="muted">${escapeHtml(sheetKindText(sh))}</small></label>`).join('')}</div>
+      <div class="rv-pick-btns">
+        <button type="button" class="chip mini" onclick="setReportPickAll(true)">Alle</button>
+        <button type="button" class="chip mini" onclick="setReportPickAll(false)">Keine</button>
+      </div>
+    </details>`;
+}
+
+function toggleReportPick(id, on) {
+  const order = customerOrder(getActiveOrder());
+  const p = reportPick(order);
+  p.ids = p.ids.filter(x => x !== id);
+  if (on) p.ids.push(id);
+  saveReportPick(order);
+  renderReportPaper(order);
+}
+function setReportPickReport(on) {
+  const order = customerOrder(getActiveOrder());
+  reportPick(order).withReport = !!on;
+  saveReportPick(order);
+  renderReportPaper(order);
+}
+function setReportPickAll(on) {
+  const order = customerOrder(getActiveOrder());
+  reportPick(order).ids = on ? order.sheets.map(s => s.id) : [];
+  saveReportPick(order);
+  renderReportView();
+}
+
+// HTML der Berichtsansicht / des Drucks je Modus
+function reportViewHtml(order) {
+  const opts = reportViewOpts(order);
+  if (reportViewMode === 'pick') {
+    const p = reportPick(order);
+    const sheets = reportPickSheets(order);
+    const off = p.withReport ? 1 : 0;
+    const total = sheets.length + off;
+    return (p.withReport ? reportHtml(order, { photos: opts.photos, attach: false }) : '')
+      + sheets.map((sh, i) => printSheetHtml(order, sh, i + 1 + off, total)).join('');
+  }
+  let html = reportHtml(order, opts);
+  if (opts.attach) html += reportSheets(order).map((sh, i) => printSheetHtml(order, sh, i + 2, order.sheets.length + 1)).join('');
+  return html;
+}
 let paperObserver = null;
 
 function openReportView(id, mode) {
@@ -417,19 +496,27 @@ async function renderReportView() {
       <div class="chips">
         <button class="chip ${reportViewMode === 'report' ? 'active' : ''}" onclick="setReportViewMode('report')">Bericht</button>
         <button class="chip ${reportViewMode === 'all' ? 'active' : ''}" onclick="setReportViewMode('all')">Alle Blätter</button>
+        <button class="chip ${reportViewMode === 'pick' ? 'active' : ''}" onclick="setReportViewMode('pick')">Auswahl</button>
       </div>
       <button class="btn btn-soft" onclick="shareOrder()">📤 Senden</button>
       <button class="btn btn-primary" onclick="printReportView()">🖨️ PDF</button>
     </div>
     <div class="rv-meta">${escapeHtml([order.customer, order.vessel].filter(Boolean).join(' · '))}${last ? ' · Stand ' + escapeHtml(new Date(last).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })) : ''} · ${order.sheets.length} Blätter${open ? ` · <b class="txt-obs">${open} noch offen</b>` : ''}</div>
+    ${reportViewMode === 'pick' ? reportPickHtml(order) : ''}
     <div class="paper-wrap"><div class="paper-doc paper-screen" id="paper"></div></div>`;
   await Promise.all(collectPhotoIds(order).map(id => photoUrl(id)));
   if (currentView !== 'report') return;
-  const opts = reportViewOpts(order);
-  let html = reportHtml(order, opts);
-  if (opts.attach) html += reportSheets(order).map((sh, i) => printSheetHtml(order, sh, i + 2, order.sheets.length + 1)).join('');
+  renderReportPaper(order);
+}
+
+function renderReportPaper(order) {
   const paper = document.getElementById('paper');
-  paper.innerHTML = bfLocalize(html, orderPrintLang(order));
+  if (!paper) return;
+  const sum = document.querySelector('.rv-pick > summary');
+  if (sum) { const p = reportPick(order); sum.textContent = `Auswahl: ${p.withReport ? 'Bericht + ' : ''}${p.ids.length} von ${order.sheets.length} Blättern`; }
+  const html = reportViewHtml(order);
+  paper.innerHTML = html ? bfLocalize(html, orderPrintLang(order))
+    : '<div class="rv-empty">Oben auswählen, welche Blätter in den Ausdruck sollen.</div>';
   // Seiten auf Bildschirmbreite verkleinern (A4 = 794 px)
   if (paperObserver) paperObserver.disconnect();
   if (window.ResizeObserver) { paperObserver = new ResizeObserver(fitPaper); paperObserver.observe(paper); }
@@ -454,7 +541,12 @@ function setReportViewMode(m) {
 
 function printReportView() {
   const order = getActiveOrder();
-  if (order) printReport(order, reportViewOpts(order));
+  if (!order) return;
+  if (reportViewMode !== 'pick') { printReport(order, reportViewOpts(order)); return; }
+  const co = customerOrder(order);
+  const p = reportPick(co);
+  if (!p.ids.length && !p.withReport) { showToast('Erst Blätter auswählen'); return; }
+  printReport(order, { html: () => reportViewHtml(co), title: p.withReport ? null : (reportPickSheets(co).length === 1 ? getType(reportPickSheets(co)[0].type).label : 'Blätter') });
 }
 
 function reportLink(order) {
@@ -522,5 +614,5 @@ function openFromLink() {
 
 Object.assign(window, {
   openReportDialog, setReportText, setReportRating, toggleReportRating, printReportFromDialog,
-  viewReportFromDialog, openReportView, setReportViewMode, printReportView, openReportViewMenu, copyReportLink, shareOrder
+  viewReportFromDialog, openReportView, setReportViewMode, printReportView, toggleReportPick, setReportPickReport, setReportPickAll, openReportViewMenu, copyReportLink, shareOrder
 });
