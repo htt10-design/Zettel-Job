@@ -358,7 +358,7 @@ function reportHtml(order, opts) {
         <colgroup><col style="width:30%"><col style="width:40%"><col></colgroup>
         <tr class="pr-sigrow">
           <td><b>Ort, Datum:</b><div class="pr-hand">${escapeHtml([order.location, formatDate(todayISO())].filter(Boolean).join(', '))}</div></td>
-          <td><b>Unterschrift Prüfer:</b><div class="pr-sig">${sig ? `<img src="${sig}" alt="">` : ''}</div><small>${escapeHtml(s.name || '')}</small></td>
+          <td><b>Unterschrift Prüfer:</b><div class="pr-sig">${sig ? `<img src="${sig}" alt="">` : ''}</div><small>${escapeHtml(nameOnlyWithSign() && !sig ? '' : s.name || '')}</small></td>
           <td><b>Kenntnisnahme Kunde:</b></td>
         </tr>
       </table>

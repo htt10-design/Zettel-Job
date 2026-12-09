@@ -470,6 +470,22 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
     await shot('16b-report-pick');
     await page.click('#view-report .chip >> nth=0');
 
+    // Einstellung „Name auf den Blättern“: Immer / Nur mit Unterschrift
+    const nm = await page.evaluate(() => {
+      const o = getActiveOrder(), s0 = o.sheets.find(x => !isInternalSheet(x));
+      const keep = { name: appData.settings.name, sig: s0.signWorker, own: appData.settings.ownSignature, mode: appData.settings.nameOnSheets };
+      appData.settings.name = 'Erika Prüftest'; s0.signWorker = null; appData.settings.ownSignature = null;
+      const has = () => printSheetHtml(o, s0, 1, 1).includes('Erika Prüftest');
+      const rep = () => reportHtml(o, {}).includes('Erika Prüftest');
+      appData.settings.nameOnSheets = 'always'; const a = [has(), rep()];
+      appData.settings.nameOnSheets = 'withSign'; const b = [has(), rep()];
+      s0.signWorker = { img: 'data:image/png;base64,AA==', name: 'Erika Prüftest' }; appData.settings.ownSignature = 'data:image/png;base64,AA==';
+      const c = [has(), rep()];
+      Object.assign(appData.settings, { name: keep.name, ownSignature: keep.own, nameOnSheets: keep.mode }); s0.signWorker = keep.sig;
+      return [...a, ...b, ...c];
+    });
+    assert(nm.join() === 'true,true,false,false,true,true', 'Name auf den Blättern (immer/ohne Unterschrift/mit): ' + nm, errors);
+
     // Büro: Auftrag als Datei senden → anderes Gerät lädt sie → Link öffnet Bericht
     if (label === 'desktop') {
       await page.evaluate(() => { navigator.canShare = null; });

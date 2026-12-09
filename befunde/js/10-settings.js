@@ -15,8 +15,14 @@ function renderSettings() {
     <div class="card">
       <h3 class="card-title">Prüfer</h3>
       <div data-root="settings">
-        ${field('Name (steht auf jedem Blatt)', 'name', s.name, { placeholder: 'Vor- und Nachname' })}
+        ${field('Name', 'name', s.name, { placeholder: 'Vor- und Nachname' })}
       </div>
+      <div class="field"><span>Name auf den Blättern</span>
+        <div class="seg" id="name-on-sheets">
+          ${[['always', 'Immer'], ['withSign', 'Nur mit Unterschrift']].map(([v, l]) => `<button type="button" class="${(s.nameOnSheets || 'always') === v ? 'on' : ''}" onclick="setNameOnSheets('${v}')">${l}</button>`).join('')}
+        </div>
+      </div>
+      <p class="muted small-text">${s.nameOnSheets === 'withSign' ? 'Der Name steht nur auf Blättern und im Bericht, die unterschrieben sind – zusammen mit der Unterschrift.' : 'Der Name steht auf jedem Blatt – auch ohne Unterschrift.'}</p>
       <div class="sub-block">
         <h4>Meine Unterschrift</h4>
         ${s.ownSignature ? `<div class="own-sign"><img src="${s.ownSignature}" alt="Unterschrift"></div>
@@ -81,6 +87,7 @@ function renderSettings() {
   offerZettelJobLogin();
 }
 
+function setNameOnSheets(v) { appData.settings.nameOnSheets = v; saveData(true); renderSettings(); }
 function setQuickInput(v) { appData.settings.quickInput = v; saveData(); }
 function setTheme(v) { appData.settings.theme = v; applyTheme(); saveData(); renderSettings(); }
 function removeOwnSignature() { appData.settings.ownSignature = null; saveData(true); renderSettings(); }
@@ -276,4 +283,4 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('import-input').addEventListener('change', onImportInput);
 });
 
-Object.assign(window, { setQuickInput, setTheme, removeOwnSignature, pickLogo, onLogoInput, removeLogo, resetLogo, deleteSpec, exportBackup, exportOrder, createDemoOrder , chooseImportMode });
+Object.assign(window, { setNameOnSheets, setQuickInput, setTheme, removeOwnSignature, pickLogo, onLogoInput, removeLogo, resetLogo, deleteSpec, exportBackup, exportOrder, createDemoOrder , chooseImportMode });

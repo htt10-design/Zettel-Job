@@ -326,6 +326,14 @@ function printFrame(html) {
 // Seriennummern und Bestellliste werden nicht bewertet (kein i.O./n.i.O. im Ausdruck)
 function sheetHasRating(sheet) { return !['serials', 'parts'].includes(getType(sheet.type).special); }
 
+// Name unter der Unterschrift: Einstellung „Name auf den Blättern“ (settings.nameOnSheets)
+// 'always' (Standard) = immer, auch ohne Unterschrift · 'withSign' = nur zusammen mit einer Unterschrift.
+function nameOnlyWithSign() { return appData.settings.nameOnSheets === 'withSign'; }
+function printSignName(sig, fallback) {
+  if (nameOnlyWithSign() && !(sig && sig.img)) return '';
+  return (sig && sig.name) || (fallback ? appData.settings.name || '' : '');
+}
+
 function printFootBlock(order, sheet, idx, total) {
   const r = sheet ? sheetRating(order, sheet) : null;
   const box = v => `<span class="pr-box">${r === v ? '☒' : '☐'} ${escapeHtml(ratingInfo(v).label)}</span>`;
@@ -344,7 +352,7 @@ function printFootBlock(order, sheet, idx, total) {
         : `<tr class="pr-tool"><td colspan="2"><b>Messwerkzeug:</b><div class="pr-hand">${escapeHtml(tool)}</div></td><td><b>Seitenzahl</b><div class="pr-hand">${idx} von ${total}</div></td></tr>`}
       <tr class="pr-sigrow">
         <td><b>Datum:</b><div class="pr-hand">${escapeHtml(formatDate(sheet ? sheet.date : order.date))}</div></td>
-        <td><b>Unterschrift:</b><div class="pr-sig">${sig && sig.img ? `<img src="${sig.img}" alt="">` : ''}</div><small>${escapeHtml((sig && sig.name) || appData.settings.name || '')}</small></td>
+        <td><b>Unterschrift:</b><div class="pr-sig">${sig && sig.img ? `<img src="${sig.img}" alt="">` : ''}</div><small>${escapeHtml(printSignName(sig, true))}</small></td>
         <td><b>Sonstiges:</b>${cust && cust.img ? `<div class="pr-sig small"><img src="${cust.img}" alt=""></div><small>Abnahme Kunde${cust.name ? ': ' + escapeHtml(cust.name) : ''}</small>` : ''}</td>
       </tr>
     </table>
@@ -390,7 +398,7 @@ function headSdtPageHtml(order, sheet) {
       </div>
       <div class="sdt-foot">
         <div><span>Datum</span><div class="sdt-box">${escapeHtml(formatDate(sheet.date))}</div></div>
-        <div><span>Unterschrift Mitarbeiter</span><div class="sdt-box sig">${sig && sig.img ? `<img src="${sig.img}" alt="">` : ''}<small>${escapeHtml((sig && sig.name) || '')}</small></div></div>
+        <div><span>Unterschrift Mitarbeiter</span><div class="sdt-box sig">${sig && sig.img ? `<img src="${sig.img}" alt="">` : ''}<small>${escapeHtml(printSignName(sig))}</small></div></div>
       </div>
     </div>`;
 }
