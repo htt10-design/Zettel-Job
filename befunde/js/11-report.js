@@ -458,7 +458,9 @@ function reportViewHtml(order) {
     const sheets = reportPickSheets(order);
     const off = p.withReport ? 1 : 0;
     const total = sheets.length + off;
-    return (p.withReport ? reportHtml(order, { photos: opts.photos, attach: false }) : '')
+    // Bericht nur über die gewählten Blätter (Prüfungen, offene Punkte, Zahlen, Fotos)
+    const part = Object.assign({}, order, { sheets });
+    return (p.withReport ? reportHtml(part, { photos: opts.photos, attach: false }) : '')
       + sheets.map((sh, i) => printSheetHtml(order, sh, i + 1 + off, total)).join('');
   }
   let html = reportHtml(order, opts);

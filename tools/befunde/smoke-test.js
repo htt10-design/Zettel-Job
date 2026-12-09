@@ -461,6 +461,8 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
     await page.check('.rv-pick > .check input');
     const pk2 = await page.evaluate(() => [document.querySelectorAll('#paper .pr-page').length, !!document.querySelector('#paper .pr-report'), /3 von 3/.test(document.getElementById("paper").textContent)]);
     assert(pk2[0] === 3 && pk2[1] && pk2[2], 'Auswahl: Bericht vorne + 2 Blätter, Seitenzahlen: ' + pk2, errors);
+    const pk2b = await page.evaluate(() => { const r = document.querySelector('#paper .pr-report').textContent; return [/Seriennummern/.test(r), /Endoskopie/.test(r), /Laufbuchse/.test(r), /Kolbenring/.test(r)]; });
+    assert(pk2b[0] && pk2b[1] && !pk2b[2] && !pk2b[3], 'Auswahl: Bericht enthält nur Punkte der gewählten Blätter: ' + pk2b, errors);
     await page.evaluate(() => { window.__printed = false; printReportView(); });
     await page.waitForFunction(() => window.__printed, null, { timeout: 5000 }).catch(() => errors.push('Auswahl: Druck nicht ausgelöst'));
     const pk3 = await page.evaluate(() => document.querySelectorAll('#print-area .pr-page').length);
