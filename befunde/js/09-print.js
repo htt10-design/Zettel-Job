@@ -324,6 +324,14 @@ function printFrame(html) {
 // ---------- Fuß wie SDT-Messblatt ----------
 // Bemerkung / Empfehlung (mit Gesamtbewertung) · Messwerkzeug | Seitenzahl · Datum | Unterschrift | Sonstiges
 // Seriennummern und Bestellliste werden nicht bewertet (kein i.O./n.i.O. im Ausdruck)
+// Zeile „Messwerkzeug“ im Fuß nur bei Blättern, an denen gemessen/geprüft wird – nicht bei Seriennummern,
+// Bestellliste, Allgemeinem Befundblatt (Durchsicht) und reinen Befundblättern (Modus „Befund“ ohne Messung)
+function sheetHasTool(sheet) {
+  const sp = getType(sheet.type).special;
+  if (['serials', 'parts', 'general'].includes(sp)) return false;
+  if (!sp && !showMeasure(sheet)) return false;
+  return true;
+}
 function sheetHasRating(sheet) { return !['serials', 'parts'].includes(getType(sheet.type).special); }
 
 // Name unter der Unterschrift: Einstellung „Name auf den Blättern“ (settings.nameOnSheets)
@@ -347,7 +355,7 @@ function printFootBlock(order, sheet, idx, total) {
       <tr class="pr-remark"><td colspan="3"><b>Bemerkung / Empfehlung:</b>
         ${sheet && sheetHasRating(sheet) ? `<span class="pr-rating">${box('ok')} ${box('obs')} ${box('bad')}</span>` : ''}
         <div class="pre">${escapeHtml(remark)}</div></td></tr>
-      ${sheet && ['serials', 'parts'].includes(getType(sheet.type).special) // Seriennummern/Bestellliste: kein Messwerkzeug
+      ${sheet && !sheetHasTool(sheet) // kein Messwerkzeug (sheetHasTool)
         ? `<tr class="pr-tool"><td colspan="3"><b>Seitenzahl</b> <span class="pr-pagecount">${idx} von ${total}</span></td></tr>`
         : `<tr class="pr-tool"><td colspan="2"><b>Messwerkzeug:</b><div class="pr-hand">${escapeHtml(tool)}</div></td><td><b>Seitenzahl</b><div class="pr-hand">${idx} von ${total}</div></td></tr>`}
       <tr class="pr-sigrow">

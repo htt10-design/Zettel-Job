@@ -127,10 +127,11 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
     assert(head === 'in/out|bad||bad|bad|nein|ok|16|Messblatt Zylinderkopf – Ausgang|true|bad,obs|119.7/120 119.7/120 −0,3|true|true|119,85 / E: 119,85 / Eingang: Ja – Riss Flammdeck', 'Zylinderköpfe: ' + head, errors);
     await shot('11e-zylinderkopf-ausgang');
 
-    // Seriennummern: Ausdruck ohne Messwerkzeug
-    const serPr = await page.evaluate(() => { const o = getActiveOrder(); const ser = o.sheets.find(s => s.type === 'serials'); const other = o.sheets.find(s => s.type === 'general');
-      return [printSheetHtml(o, ser, 1, 1).includes('Messwerkzeug'), printSheetHtml(o, other, 1, 1).includes('Messwerkzeug')].join('|'); });
-    assert(serPr === 'false|true', 'Seriennummern ohne Messwerkzeug: ' + serPr, errors);
+    // Seriennummern und Allgemeines Befundblatt: Ausdruck ohne Messwerkzeug, Messblätter mit
+    const serPr = await page.evaluate(() => { const o = getActiveOrder(); const has = s => printSheetHtml(o, s, 1, 1).includes('Messwerkzeug');
+      const ser = o.sheets.find(s => s.type === 'serials'), gen = o.sheets.find(s => s.type === 'general'), mess = o.sheets.find(s => showMeasure(s));
+      return [has(ser), has(gen), has(mess)].join('|'); });
+    assert(serPr === 'false|false|true', 'Messwerkzeug nur bei Messblättern (Seriennr.|Allgemein|Messblatt): ' + serPr, errors);
 
     // Kipphebelböcke: Lagerspiel Ein-/Auslass je Zylinder
     const rocker = await page.evaluate(() => {
