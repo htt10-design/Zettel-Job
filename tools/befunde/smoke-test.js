@@ -452,6 +452,19 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
     const noRate = await page.evaluate(() => [...document.querySelectorAll('#print-area .pr-page')].filter(pg => /Seriennummern|Bestellliste|Ersatzteil/i.test(pg.querySelector('.pr-title, h1, .pr-head')?.textContent || ''))
       .map(pg => !!pg.querySelector('.pr-footbox .pr-rating')));
     assert(noRate.length >= 1 && noRate.every(x => !x), 'Seriennummern/Bestellliste ohne Bewertung im Fuß: ' + noRate, errors);
+    // Ausdruck der Blätter ohne Bewertung (Standard) / mit Bewertung (Einstellung)
+    const pr = await page.evaluate(() => {
+      const o = getActiveOrder(), s = o.sheets.find(x => x.type === 'liner');
+      const probe = () => { const host = document.createElement('div'); host.className = 'paper-doc'; host.innerHTML = printSheetHtml(o, s, 1, 1); document.body.appendChild(host);
+        const vis = sel => [...host.querySelectorAll(sel)].some(el => el.offsetParent !== null);
+        const bg = [...host.querySelectorAll('td.st-bad')].map(td => getComputedStyle(td).backgroundColor).find(Boolean) || '';
+        const r = [vis('.sym'), vis('.pr-rating'), vis('.rt'), /rgba\(0, 0, 0, 0\)|transparent/.test(bg) || !bg]; host.remove(); return r.join('/'); };
+      const keep = appData.settings.printSheetRating;
+      appData.settings.printSheetRating = undefined; const off = probe();
+      appData.settings.printSheetRating = true; const on = probe();
+      appData.settings.printSheetRating = keep; return off + ' | ' + on;
+    });
+    assert(pr === 'false/false/false/true | true/true/true/false', 'Blätter ohne/mit Bewertung (sym/Kästchen/Spalte/neutral): ' + pr, errors);
     if (label === 'desktop') {
       await page.emulateMedia({ media: 'print' });
       await page.pdf({ path: path.join(OUT, 'befundbericht.pdf'), format: 'A4', printBackground: true });

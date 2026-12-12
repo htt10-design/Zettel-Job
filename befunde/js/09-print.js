@@ -145,10 +145,11 @@ function printMeasureHtml(order, sheet, cfg) {
       </tbody></table>`;
   }
   const specLine = (cfg.boreOnly ? 'nur Gehäusebohrung gemessen' + (printSpecLine(cfg, d.spec) ? ' · ' : '') : '') + printSpecLine(cfg, d.spec);
-  const sum = `${res.measured}/${pos.length} gemessen${res.bad ? ' · ' + res.bad + '× außer Toleranz' : ''}${res.obs ? ' · ' + res.obs + '× Verschleißgrenze' : ''}`;
+  // Bewertungsteil in .rt – entfällt beim Ausdruck ohne Bewertung (printNoRateCls)
+  const sum = escapeHtml(`${res.measured}/${pos.length} gemessen`) + (res.bad ? `<span class="rt"> · <span>${res.bad}× außer Toleranz</span></span>` : '') + (res.obs ? `<span class="rt"> · <span>${res.obs}× Verschleißgrenze</span></span>` : '');
   return `
     <div class="pr-block">
-      <div class="pr-block-head"><span>${escapeHtml(cfg.title)} <small>(Maße in mm)</small></span><span class="pr-block-sum">${escapeHtml(sum)}</span></div>
+      <div class="pr-block-head"><span>${escapeHtml(cfg.title)} <small>(Maße in mm)</small></span><span class="pr-block-sum">${sum}</span></div>
       ${specLine ? `<div class="pr-spec">Sollwerte: ${escapeHtml(specLine)}</div>` : '<div class="pr-spec">Sollwerte: ______________________________________________</div>'}
       ${cfg.sketch ? `<div class="pr-sketch">${sketchSvg(cfg)}<span>${escapeHtml(cfg.sketch === 'liner' ? cfg.planes.length + ' Messebenen · ' + abDirText(cfg) : cfg.sketch === 'fit' ? 'Messebenen: Sitz oben (Bund) und Sitz unten (Führung) · ' + abDirText(cfg) + (cfg.boreOnly ? ' · nur Gehäusebohrung' : '') : (cfg.points.length === 1 ? 'Messung im OT' : cfg.points.length + ' Messpunkte, Pkt. 1 an KS, im Uhrzeigersinn'))}</span></div>` : ''}
       ${table}
@@ -162,9 +163,9 @@ function printInspectHtml(order, sheet, cfg) {
   return `
     <div class="pr-block">
       <div class="pr-block-head"><span>${escapeHtml(cfg.title)}</span></div>
-      <table class="pr-list"><colgroup><col style="width:8%"><col style="width:14%"><col style="width:46%"><col></colgroup>
-        <thead><tr><th>Pos.</th><th>Bewertung</th><th>Befund</th><th>Bemerkung</th></tr></thead>
-        <tbody>${pos.map(p => { const r = rows[p] || {}; return `<tr><th class="pos">${escapeHtml(p)}</th><td class="${stCls(r.rating)}">${r.rating ? SYM[r.rating] + ' ' + escapeHtml(ratingLabel(r.rating)) : ''}</td><td>${escapeHtml((r.tags || []).join(', '))}</td><td>${escapeHtml(r.note || '')}</td></tr>`; }).join('')}</tbody>
+      <table class="pr-list"><colgroup><col style="width:8%"><col class="rt" style="width:14%"><col style="width:46%"><col></colgroup>
+        <thead><tr><th>Pos.</th><th class="rt">Bewertung</th><th>Befund</th><th>Bemerkung</th></tr></thead>
+        <tbody>${pos.map(p => { const r = rows[p] || {}; return `<tr><th class="pos">${escapeHtml(p)}</th><td class="rt ${stCls(r.rating)}">${r.rating ? SYM[r.rating] + ' ' + escapeHtml(ratingLabel(r.rating)) : ''}</td><td>${escapeHtml((r.tags || []).join(', '))}</td><td>${escapeHtml(r.note || '')}</td></tr>`; }).join('')}</tbody>
       </table>
     </div>`;
 }
@@ -191,9 +192,9 @@ function printFindingsHtml(sheet) {
   return `
     <div class="pr-block">
       <div class="pr-block-head"><span>${t.special === 'general' ? 'Feststellungen' : 'Befunde'}</span></div>
-      <table class="pr-list"><colgroup><col style="width:5%"><col style="width:17%"><col><col style="width:13%"><col style="width:24%"></colgroup>
-        <thead><tr><th>Nr.</th><th>Bauteil / Pos.</th><th>Befund</th><th>Bewertung</th><th>Maßnahme / Empfehlung</th></tr></thead>
-        <tbody>${list.map((f, i) => `<tr><td>${i + 1}${(f.photos || []).length ? ' 📷' : ''}</td><td>${escapeHtml(f.part || '')}</td><td class="pre">${escapeHtml(f.text || '')}</td><td class="${stCls(f.rating)}">${f.rating ? SYM[f.rating] + ' ' + escapeHtml(ratingLabel(f.rating)) : ''}</td><td>${escapeHtml(f.action || '')}</td></tr>`).join('')}</tbody>
+      <table class="pr-list"><colgroup><col style="width:5%"><col style="width:17%"><col><col class="rt" style="width:13%"><col style="width:24%"></colgroup>
+        <thead><tr><th>Nr.</th><th>Bauteil / Pos.</th><th>Befund</th><th class="rt">Bewertung</th><th>Maßnahme / Empfehlung</th></tr></thead>
+        <tbody>${list.map((f, i) => `<tr><td>${i + 1}${(f.photos || []).length ? ' 📷' : ''}</td><td>${escapeHtml(f.part || '')}</td><td class="pre">${escapeHtml(f.text || '')}</td><td class="rt ${stCls(f.rating)}">${f.rating ? SYM[f.rating] + ' ' + escapeHtml(ratingLabel(f.rating)) : ''}</td><td>${escapeHtml(f.action || '')}</td></tr>`).join('')}</tbody>
       </table>
       ${printPhotosHtml(photos)}
     </div>`;
@@ -210,13 +211,13 @@ function specialPrintHtml(order, sheet) {
     pos.forEach(p => ((cyl[p] || {}).photos || []).forEach((id, k, arr) => photos.push({ id, caption: 'Zyl. ' + p + (arr.length > 1 ? ' (' + (k + 1) + ')' : '') + ((cyl[p] || {}).tags || []).filter(x => !/i\.O\.|sauber/.test(x)).slice(0, 2).map(x => ' – ' + x).join('') })));
     return `
       <div class="pr-block">
-        <div class="pr-block-head"><span>Übersicht Zylinder</span><span class="pr-block-sum">✓ i.O. · ! beobachten · ✗ n.i.O.</span></div>
+        <div class="pr-block-head"><span>Übersicht Zylinder</span><span class="pr-block-sum rt">✓ i.O. · ! beobachten · ✗ n.i.O.</span></div>
         <div class="pr-endo">${endoDiagramSvg(e, cyl, null, false, true)}</div>
       </div>
       <div class="pr-block">
-        <table class="pr-list"><colgroup><col style="width:7%"><col style="width:13%"><col style="width:45%"><col></colgroup>
-          <thead><tr><th>Zyl.</th><th>Bewertung</th><th>Befund</th><th>Bemerkung</th></tr></thead>
-          <tbody>${pos.map(p => { const r = cyl[p] || {}; return `<tr class="${bankOf(p) === 'B' && p === 'B1' ? 'bank-start' : ''}"><th class="pos">${escapeHtml(p)}</th><td class="${stCls(r.rating)}">${r.rating ? SYM[r.rating] + ' ' + escapeHtml(ratingLabel(r.rating)) : ''}</td><td>${escapeHtml((r.tags || []).join(', '))}</td><td>${escapeHtml(r.note || '')}${(r.photos || []).length ? ' 📷' + r.photos.length : ''}</td></tr>`; }).join('')}</tbody>
+        <table class="pr-list"><colgroup><col style="width:7%"><col class="rt" style="width:13%"><col style="width:45%"><col></colgroup>
+          <thead><tr><th>Zyl.</th><th class="rt">Bewertung</th><th>Befund</th><th>Bemerkung</th></tr></thead>
+          <tbody>${pos.map(p => { const r = cyl[p] || {}; return `<tr class="${bankOf(p) === 'B' && p === 'B1' ? 'bank-start' : ''}"><th class="pos">${escapeHtml(p)}</th><td class="rt ${stCls(r.rating)}">${r.rating ? SYM[r.rating] + ' ' + escapeHtml(ratingLabel(r.rating)) : ''}</td><td>${escapeHtml((r.tags || []).join(', '))}</td><td>${escapeHtml(r.note || '')}${(r.photos || []).length ? ' 📷' + r.photos.length : ''}</td></tr>`; }).join('')}</tbody>
         </table>
         ${printPhotosHtml(photos)}
       </div>`;
@@ -305,9 +306,9 @@ function specialPrintHtml(order, sheet) {
     return rated.length ? `
       <div class="pr-block">
         <div class="pr-block-head"><span>Durchsicht-Checkliste</span></div>
-        <table class="pr-list"><colgroup><col style="width:38%"><col style="width:16%"><col></colgroup>
-          <thead><tr><th>Prüfpunkt</th><th>Bewertung</th><th>Bemerkung</th></tr></thead>
-          <tbody>${rated.map(x => `<tr><td>${escapeHtml(x.c)}</td><td class="${stCls(x.d.rating)}">${SYM[x.d.rating]} ${escapeHtml(ratingLabel(x.d.rating))}</td><td>${escapeHtml(x.d.note || '')}</td></tr>`).join('')}</tbody>
+        <table class="pr-list"><colgroup><col style="width:38%"><col class="rt" style="width:16%"><col></colgroup>
+          <thead><tr><th>Prüfpunkt</th><th class="rt">Bewertung</th><th>Bemerkung</th></tr></thead>
+          <tbody>${rated.map(x => `<tr><td>${escapeHtml(x.c)}</td><td class="rt ${stCls(x.d.rating)}">${SYM[x.d.rating]} ${escapeHtml(ratingLabel(x.d.rating))}</td><td>${escapeHtml(x.d.note || '')}</td></tr>`).join('')}</tbody>
         </table>
       </div>` : '';
   }
@@ -326,6 +327,10 @@ function printFrame(html) {
 // Seriennummern und Bestellliste werden nicht bewertet (kein i.O./n.i.O. im Ausdruck)
 // Zeile „Messwerkzeug“ im Fuß nur bei Blättern, an denen gemessen/geprüft wird – nicht bei Seriennummern,
 // Bestellliste, Allgemeinem Befundblatt (Durchsicht) und reinen Befundblättern (Modus „Befund“ ohne Messung)
+// Bewertung auf den ausgedruckten Blättern (settings.printSheetRating, Standard aus): ohne → Klasse pr-norate
+// blendet Farben (st-*), Spalte „Befund“ (.sym), Bewertungsspalten (.rt) und die Kästchen im Fuß aus.
+// Gilt für Blätter und Deckblatt – nicht für den Befundbericht (eigene Einstellung reportShowRating).
+function printNoRateCls() { return appData.settings.printSheetRating === true ? '' : 'pr-norate'; }
 function abDirText(cfg) { return cfg.abSwap ? 'Richtung A = längs (parallel KW), B = quer' : 'Richtung A = quer, B = längs (parallel KW)'; }
 function sheetHasTool(sheet) {
   const sp = getType(sheet.type).special;
@@ -356,7 +361,7 @@ function printFootBlock(order, sheet, idx, total) {
       <tr class="pr-remark"><td colspan="3"><b>Bemerkung / Empfehlung:</b>
         ${sheet && sheetHasRating(sheet) ? `<span class="pr-rating">${box('ok')} ${box('obs')} ${box('bad')}</span>` : ''}
         <div class="pre">${escapeHtml(remark)}</div></td></tr>
-      ${sheet && !sheetHasTool(sheet) // kein Messwerkzeug (sheetHasTool)
+      ${!sheet || !sheetHasTool(sheet) // kein Messwerkzeug (sheetHasTool; Deckblatt ohne Blatt auch nicht)
         ? `<tr class="pr-tool"><td colspan="3"><b>Seitenzahl</b> <span class="pr-pagecount">${idx} von ${total}</span></td></tr>`
         : `<tr class="pr-tool"><td colspan="2"><b>Messwerkzeug:</b><div class="pr-hand">${escapeHtml(tool)}</div></td><td><b>Seitenzahl</b><div class="pr-hand">${idx} von ${total}</div></td></tr>`}
       <tr class="pr-sigrow">
@@ -415,14 +420,14 @@ function headSdtPageHtml(order, sheet) {
 function printSheetHtml(order, sheet, idx, total) {
   const t = getType(sheet.type);
   if (t.special === 'assembly') return asmPrintPageHtml(order, sheet, idx, total);
-  if (t.special === 'head' && headPrintStyle(order, sheet) === 'sdt') return headSdtPageHtml(order, sheet);
+  if (t.special === 'head' && headPrintStyle(order, sheet) === 'sdt') return headSdtPageHtml(order, sheet).replace('class="pr-page ', 'class="pr-page ' + printNoRateCls() + ' ');
   let body = '';
   if (showMeasure(sheet)) body += t.measure.map(cfg => printMeasureHtml(order, sheet, cfg)).join('');
   if (showInspect(sheet)) body += t.inspect.map(cfg => printInspectHtml(order, sheet, cfg)).join('');
   if (t.special) body += specialPrintHtml(order, sheet);
   body += printFindingsHtml(sheet);
   return `
-    <div class="pr-page">
+    <div class="pr-page ${printNoRateCls()}">
       ${printHeadHtml(order, sheet, printDocTitle(sheet))}
       ${body}
       ${printFootBlock(order, sheet, idx, total)}
@@ -484,20 +489,20 @@ function printCoverHtml(order, sheets) {
   const all = sheets.map(s => sheetHasRating(s) ? sheetRating(order, s) : null);
   const overall = worstRating(all.filter(Boolean));
   return `
-    <div class="pr-page pr-cover">
+    <div class="pr-page pr-cover ${printNoRateCls()}">
       ${printHeadHtml(order, null, 'Befundbericht' + (order.vessel ? ' ' + order.vessel : ''))}
       <table class="pr-list pr-engines">
         ${order.engines.map((e, i) => `<tr><th>${escapeHtml(engineLabel(order, i))}</th><td>${escapeHtml(engineTypeText(e))}</td><th>Motornr. / Bh</th><td>${escapeHtml([e.number, e.hours ? e.hours + ' Bh' : ''].filter(Boolean).join(' · '))}</td></tr>`).join('')}
         ${order.reason ? `<tr><th>Anlass / Auftrag</th><td colspan="3" class="pre">${escapeHtml(order.reason)}</td></tr>` : ''}
       </table>
       <div class="pr-block">
-        <div class="pr-block-head"><span>Inhalt</span><span class="pr-block-sum">Gesamt: ${overall ? SYM[overall] + ' ' + escapeHtml(ratingLabel(overall)) : 'offen'}</span></div>
-        <table class="pr-list"><colgroup><col style="width:6%"><col><col style="width:16%"><col style="width:13%"><col style="width:15%"></colgroup>
-          <thead><tr><th>Blatt</th><th>Inhalt</th><th>Art</th><th>Datum</th><th>Bewertung</th></tr></thead>
-          <tbody>${sheets.map((s, i) => { const r = all[i]; return `<tr><td>${i + 2}</td><td>${escapeHtml(getType(s.type).label + (s.subtitle ? ' – ' + s.subtitle : ''))}${order.engines.length > 1 ? ' <small>(' + escapeHtml(engineLabel(order, s.engine || 0)) + ')</small>' : ''}</td><td>${escapeHtml(sheetKindText(s))}</td><td>${escapeHtml(formatDate(s.date))}</td><td class="${stCls(r)}">${r ? SYM[r] + ' ' + escapeHtml(ratingLabel(r)) : '–'}</td></tr>`; }).join('')}</tbody>
+        <div class="pr-block-head"><span>Inhalt</span><span class="pr-block-sum rt">Gesamt: ${overall ? SYM[overall] + ' ' + escapeHtml(ratingLabel(overall)) : 'offen'}</span></div>
+        <table class="pr-list"><colgroup><col style="width:6%"><col><col style="width:16%"><col style="width:13%"><col class="rt" style="width:15%"></colgroup>
+          <thead><tr><th>Blatt</th><th>Inhalt</th><th>Art</th><th>Datum</th><th class="rt">Bewertung</th></tr></thead>
+          <tbody>${sheets.map((s, i) => { const r = all[i]; return `<tr><td>${i + 2}</td><td>${escapeHtml(getType(s.type).label + (s.subtitle ? ' – ' + s.subtitle : ''))}${order.engines.length > 1 ? ' <small>(' + escapeHtml(engineLabel(order, s.engine || 0)) + ')</small>' : ''}</td><td>${escapeHtml(sheetKindText(s))}</td><td>${escapeHtml(formatDate(s.date))}</td><td class="rt ${stCls(r)}">${r ? SYM[r] + ' ' + escapeHtml(ratingLabel(r)) : '–'}</td></tr>`; }).join('')}</tbody>
         </table>
       </div>
-      <div class="pr-block">
+      <div class="pr-block rt">
         <div class="pr-block-head"><span>Handlungsbedarf</span><span class="pr-block-sum">${issues.filter(x => x.st === 'bad').length}× n.i.O. · ${issues.filter(x => x.st === 'obs').length}× beobachten</span></div>
         ${issues.length ? `<table class="pr-list"><colgroup><col style="width:6%"><col style="width:22%"><col></colgroup><tbody>
           ${issues.map(x => `<tr><td class="sym ${stCls(x.st)}">${SYM[x.st]}</td><td>${escapeHtml(x.sheet)}</td><td>${escapeHtml(x.text)}</td></tr>`).join('')}
@@ -560,7 +565,7 @@ function combinedPartsSheet(order, parts) {
 
 function combinedPartsPageHtml(order, sheet, idx, total) {
   return `
-    <div class="pr-page">
+    <div class="pr-page ${printNoRateCls()}">
       ${printHeadHtml(order, sheet, 'Ersatzteilliste / Bestellung – alle Motoren', sheet.engines)}
       ${specialPrintHtml(order, sheet)}
       ${printFootBlock(order, sheet, idx, total)}

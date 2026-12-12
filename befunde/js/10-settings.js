@@ -32,6 +32,12 @@ function renderSettings() {
     </div>
 
     <div class="card">
+      <h3 class="card-title">Ausdruck der Blätter</h3>
+      <label class="check"><input type="checkbox" id="print-sheet-rating" ${s.printSheetRating === true ? 'checked' : ''} onchange="setPrintSheetRating(this.checked)"> Bewertung mitdrucken (i.O. / beobachten / n.i.O., farbig markierte Werte)</label>
+      <p class="muted small-text">Aus: Die Blätter zeigen nur die Messwerte und Befunde – ohne Farben, ohne Spalte „Befund“ und ohne Bewertungskästchen. In der App bleibt die Bewertung sichtbar. Der Befundbericht hat eine eigene Einstellung.</p>
+    </div>
+
+    <div class="card">
       <h3 class="card-title">Kopf der Blätter</h3>
       <div data-root="settings">
       </div>
@@ -87,6 +93,7 @@ function renderSettings() {
   offerZettelJobLogin();
 }
 
+function setPrintSheetRating(v) { appData.settings.printSheetRating = !!v; saveData(true); }
 function setNameOnSheets(v) { appData.settings.nameOnSheets = v; saveData(true); renderSettings(); }
 function setQuickInput(v) { appData.settings.quickInput = v; saveData(); }
 function setTheme(v) { appData.settings.theme = v; applyTheme(); saveData(); renderSettings(); }
@@ -283,4 +290,4 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('import-input').addEventListener('change', onImportInput);
 });
 
-Object.assign(window, { setNameOnSheets, setQuickInput, setTheme, removeOwnSignature, pickLogo, onLogoInput, removeLogo, resetLogo, deleteSpec, exportBackup, exportOrder, createDemoOrder , chooseImportMode });
+Object.assign(window, { setPrintSheetRating, setNameOnSheets, setQuickInput, setTheme, removeOwnSignature, pickLogo, onLogoInput, removeLogo, resetLogo, deleteSpec, exportBackup, exportOrder, createDemoOrder , chooseImportMode });

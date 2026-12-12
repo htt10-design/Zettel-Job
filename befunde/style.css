@@ -1280,3 +1280,10 @@ p.pr-text { border: 0; padding: 0; margin: 4pt 0; }
   .rv-bar .chips { flex: 1 1 100%; }
   .rv-bar .btn { flex: 1; }
 }
+
+/* Ausdruck der Blätter ohne Bewertung (settings.printSheetRating aus, Klasse pr-norate an .pr-page):
+   keine Farben, keine Spalte „Befund“, keine Bewertungsspalten/-kästchen, kein Handlungsbedarf auf dem Deckblatt */
+.paper-doc .pr-norate td.st-ok, .paper-doc .pr-norate td.st-obs, .paper-doc .pr-norate td.st-bad { background: none; font-weight: inherit; text-decoration: none; color: inherit; }
+.paper-doc .pr-norate .sym, .paper-doc .pr-norate .rt, .paper-doc .pr-norate col.rt, .paper-doc .pr-norate .pr-rating { display: none; }
+.pr-norate .pr-endo .endo-cyl .endo-c { stroke: #000; stroke-width: 1.3; stroke-dasharray: none; }
+.pr-norate .pr-endo .endo-sym { display: none; }
