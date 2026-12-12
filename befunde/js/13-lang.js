@@ -45,13 +45,13 @@ const BF_EN = {
   'Nockenwellenlager': 'Camshaft bearings', 'Kipphebelbuchse / Kipphebelachse': 'Rocker arm bush / rocker shaft', 'Istmaß OT (mm)': 'Actual value TDC (mm)', 'Istmaß OT': 'Actual value TDC',
   'Ebene I (oben)': 'Level I (top)', 'Ebene II (Mitte)': 'Level II (middle)', 'Ebene II (unten)': 'Level II (bottom)', 'Ebene II': 'Level II', 'Ebene III': 'Level III',
   'Ebene III (unten)': 'Level III (bottom)', 'Ebene IV (unten)': 'Level IV (bottom)',
-  'A quer': 'A transverse', 'B längs': 'B longitudinal', 'senkrecht': 'vertical', 'waagerecht': 'horizontal', 'senkr.': 'vert.', 'waager.': 'horiz.',
+  'A quer': 'A transverse', 'B längs': 'B longitudinal', 'A längs': 'A longitudinal', 'B quer': 'B transverse', 'senkrecht': 'vertical', 'waagerecht': 'horizontal', 'senkr.': 'vert.', 'waager.': 'horiz.',
   'vorne': 'front', 'hinten': 'rear', 'vorne (KS)': 'front (FS)', 'hinten (KGS)': 'rear (CS)', 'oben': 'top', 'unten': 'bottom', 'oben (OT)': 'top (TDC)',
   'Fluchtung': 'Alignment', 'Bohrung': 'Bore', 'Zapfen': 'Journal', 'Buchse': 'Bush', 'Achse': 'Shaft', 'Gehäuse': 'Housing',
   'Sitz oben (Bund)': 'Upper seat (collar)', 'Sitz unten (Führung)': 'Lower seat (guide)', '(Bund)': '(collar)', '(Führung)': '(guide)',
   'Einlass': 'Inlet', 'Auslass': 'Exhaust', 'Einlass-Kipphebel': 'Inlet rocker arm', 'Auslass-Kipphebel': 'Exhaust rocker arm',
   'Messung im OT': 'Measured at TDC', 'Draufsicht Kolben': 'Piston top view', 'Schnitt Kurbelgehäuse': 'Crankcase section', 'Kühlraum': 'Cooling space',
-  'A = quer · B = längs (KS–KGS)': 'A = transverse · B = longitudinal (FS–CS)', 'nicht gemessen': 'not measured', 'nur Gehäusebohrung gemessen': 'housing bore only',
+  'A = quer · B = längs (KS–KGS)': 'A = transverse · B = longitudinal (FS–CS)', 'A = längs (KS–KGS) · B = quer': 'A = longitudinal (FS–CS) · B = transverse', 'nicht gemessen': 'not measured', 'nur Gehäusebohrung gemessen': 'housing bore only',
   'Nennmaß': 'Nominal', 'Toleranz': 'Tolerance', 'Verschleißgrenze': 'Wear limit', 'Ovalität': 'Ovality', 'Konizität': 'Taper', 'Soll': 'Nominal',
   'Bereich': 'Range', 'Ovalität max.': 'Ovality max.', 'Konizität max.': 'Taper max.', 'außer Toleranz': 'out of tolerance', 'an Verschleißgrenze': 'at wear limit',
   'Gemessen': 'Measured', 'mit Lagerschalen': 'with bearing shells', 'ohne Lagerschalen': 'without bearing shells', 'Lagerdeckel Anzugsmoment': 'Bearing cap torque',
@@ -158,6 +158,7 @@ function bfTrPart(t) {
   if ((m = t.match(/^(\d+) Messebenen$/))) return `${m[1]} measuring levels`;
   if ((m = t.match(/^(\d+) Messpunkte, Pkt\. 1 an KS, im Uhrzeigersinn$/))) return `${m[1]} measuring points, pt. 1 at FS, clockwise`;
   if ((m = t.match(/^Richtung A = quer, B = längs \(parallel KW\)$/))) return 'Direction A = transverse, B = longitudinal (parallel to crankshaft)';
+  if ((m = t.match(/^Richtung A = längs \(parallel KW\), B = quer$/))) return 'Direction A = longitudinal (parallel to crankshaft), B = transverse';
   if ((m = t.match(/^Zyl\. (.+)$/))) return `Cyl. ${m[1]}`;
   if ((m = t.match(/^(\d+) Feststellung(en)?$/))) return `${m[1]} finding${m[1] === '1' ? '' : 's'}`;
   if ((m = t.match(/^(.+) \((.+)\)$/)) && bfTrPart(m[1]) != null) { const inner = bfTrPart(m[2]); return `${bfTrPart(m[1])} (${inner == null ? m[2] : inner})`; }

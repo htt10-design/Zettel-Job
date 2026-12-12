@@ -132,6 +132,23 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
       const ser = o.sheets.find(s => s.type === 'serials'), gen = o.sheets.find(s => s.type === 'general'), mess = o.sheets.find(s => showMeasure(s));
       return [has(ser), has(gen), has(mess)].join('|'); });
     assert(serPr === 'false|false|true', 'Messwerkzeug nur bei Messblättern (Seriennr.|Allgemein|Messblatt): ' + serPr, errors);
+    // Laufbuchse / Einpassen: A und B tauschen (Werte bleiben unter quer/längs, nur Beschriftung/Reihenfolge)
+    const ab = await page.evaluate(() => {
+      const o = getActiveOrder(), out = [];
+      [['liner', 'lb'], ['liner_fit', 'lf']].forEach(([type, key]) => {
+        const s = o.sheets.find(x => x.type === type); if (!s) { out.push('fehlt ' + type); return; }
+        s.data[key] = s.data[key] || {}; const keep = s.data[key].ab;
+        const std = printSheetHtml(o, s, 1, 1);
+        s.data[key].ab = 'swap';
+        const sw = printSheetHtml(o, s, 1, 1), en = bfLocalize(sw, 'en');
+        out.push([std.indexOf('A quer') >= 0 && std.indexOf('A quer') < std.indexOf('B längs'),
+          sw.indexOf('A längs') >= 0 && sw.indexOf('A längs') < sw.indexOf('B quer') && !sw.includes('A quer'),
+          /A = längs \(KS–KGS\)/.test(sw), /A longitudinal/.test(en) && /Direction A = longitudinal/.test(en)].join('/'));
+        s.data[key].ab = keep;
+      });
+      return out.join(' | ');
+    });
+    assert(ab === 'true/true/true/true | true/true/true/true', 'A/B tauschen (Laufbuchse | Einpassen): ' + ab, errors);
 
     // Kipphebelböcke: Lagerspiel Ein-/Auslass je Zylinder
     const rocker = await page.evaluate(() => {

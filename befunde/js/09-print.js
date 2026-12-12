@@ -150,7 +150,7 @@ function printMeasureHtml(order, sheet, cfg) {
     <div class="pr-block">
       <div class="pr-block-head"><span>${escapeHtml(cfg.title)} <small>(Maße in mm)</small></span><span class="pr-block-sum">${escapeHtml(sum)}</span></div>
       ${specLine ? `<div class="pr-spec">Sollwerte: ${escapeHtml(specLine)}</div>` : '<div class="pr-spec">Sollwerte: ______________________________________________</div>'}
-      ${cfg.sketch ? `<div class="pr-sketch">${sketchSvg(cfg)}<span>${escapeHtml(cfg.sketch === 'liner' ? cfg.planes.length + ' Messebenen · Richtung A = quer, B = längs (parallel KW)' : cfg.sketch === 'fit' ? 'Messebenen: Sitz oben (Bund) und Sitz unten (Führung) · Richtung A = quer, B = längs (parallel KW)' + (cfg.boreOnly ? ' · nur Gehäusebohrung' : '') : (cfg.points.length === 1 ? 'Messung im OT' : cfg.points.length + ' Messpunkte, Pkt. 1 an KS, im Uhrzeigersinn'))}</span></div>` : ''}
+      ${cfg.sketch ? `<div class="pr-sketch">${sketchSvg(cfg)}<span>${escapeHtml(cfg.sketch === 'liner' ? cfg.planes.length + ' Messebenen · ' + abDirText(cfg) : cfg.sketch === 'fit' ? 'Messebenen: Sitz oben (Bund) und Sitz unten (Führung) · ' + abDirText(cfg) + (cfg.boreOnly ? ' · nur Gehäusebohrung' : '') : (cfg.points.length === 1 ? 'Messung im OT' : cfg.points.length + ' Messpunkte, Pkt. 1 an KS, im Uhrzeigersinn'))}</span></div>` : ''}
       ${table}
     </div>`;
 }
@@ -326,6 +326,7 @@ function printFrame(html) {
 // Seriennummern und Bestellliste werden nicht bewertet (kein i.O./n.i.O. im Ausdruck)
 // Zeile „Messwerkzeug“ im Fuß nur bei Blättern, an denen gemessen/geprüft wird – nicht bei Seriennummern,
 // Bestellliste, Allgemeinem Befundblatt (Durchsicht) und reinen Befundblättern (Modus „Befund“ ohne Messung)
+function abDirText(cfg) { return cfg.abSwap ? 'Richtung A = längs (parallel KW), B = quer' : 'Richtung A = quer, B = längs (parallel KW)'; }
 function sheetHasTool(sheet) {
   const sp = getType(sheet.type).special;
   if (['serials', 'parts', 'general'].includes(sp)) return false;

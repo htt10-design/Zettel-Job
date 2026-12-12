@@ -769,14 +769,14 @@ function generalEditorHtml(order, sheet) {
 const ROMAN = ['I', 'II', 'III', 'IV', 'V'];
 
 function sketchSvg(cfg) {
-  if (cfg.sketch === 'liner') return linerSketch(cfg.planes.length);
+  if (cfg.sketch === 'liner') return linerSketch(cfg.planes.length, cfg.abSwap);
   if (cfg.sketch === 'piston') return pistonSketch(cfg.points.length);
-  if (cfg.sketch === 'fit') return fitSketch(cfg.boreOnly);
+  if (cfg.sketch === 'fit') return fitSketch(cfg.boreOnly, cfg.abSwap);
   return '';
 }
 
 // Laufbuchse: links Schnitt mit Messebenen, rechts Draufsicht mit A (längs) / B (quer)
-function linerSketch(n) {
+function linerSketch(n, swap) {
   const top = 34, bot = 128;
   const ys = n === 1 ? [top] : Array.from({ length: n }, (_, i) => top + i * (bot - top) / (n - 1));
   let s = `<svg class="sk-svg" viewBox="0 0 330 150" xmlns="http://www.w3.org/2000/svg">`;
@@ -787,26 +787,26 @@ function linerSketch(n) {
     s += `<line x1="34" y1="${y}" x2="116" y2="${y}" class="sk-plane"/><text x="124" y="${y + 4}" class="sk-t b">${ROMAN[i]}</text>`;
   });
   s += `<text x="75" y="10" class="sk-t s mid">oben (OT)</text><text x="75" y="149" class="sk-t s mid">unten</text>`;
-  s += abTopView(245, 76);
+  s += abTopView(245, 76, swap);
   return s + '</svg>';
 }
 
-// Draufsicht Bohrung mit Messrichtungen A (längs, parallel KW-Achse) und B (quer)
-function abTopView(cx, cy) {
+// Draufsicht Bohrung mit Messrichtungen: Standard A = quer, B = längs (parallel KW-Achse); swap = getauscht
+function abTopView(cx, cy, swap) {
   const r = 50;
   let s = `<line x1="${cx - 75}" y1="${cy}" x2="${cx + 77}" y2="${cy}" class="sk-axis"/>`;
   s += `<text x="${cx - 77}" y="${cy - 6}" class="sk-t s">KS</text><text x="${cx + 77}" y="${cy - 6}" class="sk-t s end">KGS</text>`;
   s += `<circle cx="${cx}" cy="${cy}" r="${r}" class="sk-body"/><circle cx="${cx}" cy="${cy}" r="${r - 8}" class="sk-line" fill="none"/>`;
-  s += `<path d="M${cx - 34} ${cy} H${cx + 34} M${cx - 26} ${cy - 6} L${cx - 34} ${cy} L${cx - 26} ${cy + 6} M${cx + 26} ${cy - 6} L${cx + 34} ${cy} L${cx + 26} ${cy + 6}" class="sk-arrow b"/>`;
-  s += `<path d="M${cx} ${cy - 34} V${cy + 34} M${cx - 6} ${cy - 26} L${cx} ${cy - 34} L${cx + 6} ${cy - 26} M${cx - 6} ${cy + 26} L${cx} ${cy + 34} L${cx + 6} ${cy + 26}" class="sk-arrow a"/>`;
-  s += `<text x="${cx + 8}" y="${cy - 22}" class="sk-t b">A</text><text x="${cx + 22}" y="${cy - 7}" class="sk-t b">B</text>`;
-  s += `<text x="${cx}" y="${cy + 70}" class="sk-t s mid">A = quer · B = längs (KS–KGS)</text>`;
+  s += `<path d="M${cx - 34} ${cy} H${cx + 34} M${cx - 26} ${cy - 6} L${cx - 34} ${cy} L${cx - 26} ${cy + 6} M${cx + 26} ${cy - 6} L${cx + 34} ${cy} L${cx + 26} ${cy + 6}" class="sk-arrow ${swap ? 'a' : 'b'}"/>`;
+  s += `<path d="M${cx} ${cy - 34} V${cy + 34} M${cx - 6} ${cy - 26} L${cx} ${cy - 34} L${cx + 6} ${cy - 26} M${cx - 6} ${cy + 26} L${cx} ${cy + 34} L${cx + 6} ${cy + 26}" class="sk-arrow ${swap ? 'b' : 'a'}"/>`;
+  s += `<text x="${cx + 8}" y="${cy - 22}" class="sk-t b">${swap ? 'B' : 'A'}</text><text x="${cx + 22}" y="${cy - 7}" class="sk-t b">${swap ? 'A' : 'B'}</text>`;
+  s += `<text x="${cx}" y="${cy + 70}" class="sk-t s mid">${swap ? 'A = längs (KS–KGS) · B = quer' : 'A = quer · B = längs (KS–KGS)'}</text>`;
   return s;
 }
 
 // Laufbuchse einpassen: Schnitt Kurbelgehäuse mit Sitz oben (Bund) und unten (Führung),
 // rechts Draufsicht A/B. Nur Gehäusebohrung → Buchse nur gestrichelt angedeutet.
-function fitSketch(boreOnly) {
+function fitSketch(boreOnly, swap) {
   let s = `<svg class="sk-svg" viewBox="0 0 372 160" xmlns="http://www.w3.org/2000/svg">`;
   // Gehäuse links/rechts: oben Sitz für den Bund, Mitte Kühlraum, unten Führung
   const half = 'M10 22 H30 V44 H40 V54 H22 V108 H44 V150 H10 Z';
@@ -820,7 +820,7 @@ function fitSketch(boreOnly) {
   s += `<line x1="4" y1="33" x2="156" y2="33" class="sk-plane"/><text x="160" y="31" class="sk-t s">oben</text><text x="160" y="41" class="sk-t s">(Bund)</text>`;
   s += `<line x1="4" y1="130" x2="156" y2="130" class="sk-plane"/><text x="160" y="128" class="sk-t s">unten</text><text x="160" y="138" class="sk-t s">(Führung)</text>`;
   s += `<text x="80" y="9" class="sk-t s mid">Schnitt Kurbelgehäuse</text>`;
-  s += abTopView(284, 76);
+  s += abTopView(284, 76, swap);
   return s + '</svg>';
 }
 

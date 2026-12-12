@@ -102,7 +102,7 @@ const SHEET_TYPES = [
     measure: [{
       kind: 'grid', key: 'lb', title: 'Innendurchmesser Laufbuchse', posKind: 'cyl', dec: 3, unit: 'mm',
       planes: PLANE_SETS[3], planeOptions: [2, 3, 4], planeDefault: 3, sketch: 'liner',
-      dirs: [{ k: 'Q', label: 'A quer' }, { k: 'L', label: 'B längs' }],
+      dirs: [{ k: 'Q', label: 'A quer' }, { k: 'L', label: 'B längs' }], abOption: true,
       dirHint: 'A = quer (90° zur Kurbelwelle), B = längs (parallel zur Kurbelwelle) – siehe Skizze'
     }],
     inspect: [{ key: 'lbi', title: 'Sichtbefund Laufbuchse', posKind: 'cyl', items: INSPECT_ITEMS.liner }]
@@ -116,7 +116,7 @@ const SHEET_TYPES = [
         { k: 'o', label: 'Sitz oben (Bund)', bore: 'Gehäuse', shaft: 'Buchse' },
         { k: 'u', label: 'Sitz unten (Führung)', bore: 'Gehäuse', shaft: 'Buchse' }
       ],
-      dirs: [{ k: 'Q', label: 'A quer' }, { k: 'L', label: 'B längs' }], sketch: 'fit',
+      dirs: [{ k: 'Q', label: 'A quer' }, { k: 'L', label: 'B längs' }], sketch: 'fit', abOption: true,
       clrHint: 'A = quer (90° zur Kurbelwelle), B = längs (parallel zur Kurbelwelle) – siehe Skizze. Spiel = Gehäuse − Buchse (negativ = Übermaß / Pressung)', sideOption: true
     }],
     inspect: [{ key: 'lfi', title: 'Sichtbefund Sitzflächen', posKind: 'cyl', items: INSPECT_ITEMS.liner_fit }]
@@ -418,6 +418,12 @@ function effCfg(cfg, data) {
   }
   // Einpassen: nur Gehäusebohrung messen (z.B. wenn die Buchsen sowieso neu kommen)
   if (cfg.sideOption) cfg = { ...cfg, boreOnly: data.sides === 'bore' };
+  // Laufbuchse/Einpassen: Richtungen A/B tauschen (data.ab = 'swap' → A = längs, B = quer).
+  // Werte bleiben unter Q (quer) / L (längs) gespeichert – nur Beschriftung und Reihenfolge ändern sich.
+  if (cfg.abOption && data.ab === 'swap') {
+    const sw = s => s && s.replace('A = quer (90° zur Kurbelwelle), B = längs (parallel zur Kurbelwelle)', 'A = längs (parallel zur Kurbelwelle), B = quer (90° zur Kurbelwelle)');
+    cfg = { ...cfg, abSwap: true, dirs: [{ k: 'L', label: 'A längs' }, { k: 'Q', label: 'B quer' }], dirHint: sw(cfg.dirHint), clrHint: sw(cfg.clrHint) };
+  }
   return cfg;
 }
 

@@ -40,6 +40,7 @@ Alle `.pr-*`-Regeln stehen außerhalb von `@media print` und gelten in `.paper-d
 - `sheet`: { id, type, mode 'beides'|'mess'|'befund'|null, engine (Index), date, subtitle, data{}, findings[], rating, summary, advice, signWorker, signCustomer }
 - Messwerte: `sheet.data[cfg.key] = { spec, rows: { [Position]: { 'I_L': '170,012', … } }, count }` – Werte als Text mit Komma.
 - Gemerkte Sollwerte: `appData.specs["mtu 16v 4000 m63"][typeId] = { [cfg.key]: spec }`.
+- Laufbuchse/Einpassen (`abOption`): Richtung A/B je Blatt tauschbar `data[key].ab = 'swap'` (`effCfg` → `abSwap`, Spalten A längs · B quer, Skizze `abTopView(…, swap)`, Drucktext `abDirText`); Werte bleiben unter `Q` (quer) / `L` (längs) gespeichert.
 - V-Motor: Zylinder A1…An/2, B1…; Grundlager n/2+1, Hublager n/2, NW-Lager n/2+1 (änderbar je Blatt).
 
 ## Neues Blatt ergänzen

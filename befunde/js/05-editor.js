@@ -234,6 +234,15 @@ function measureCardHtml(order, sheet, cfg, engine) {
         <input class="count-in" type="number" min="1" max="30" data-bind="${p}.count" data-rerender="1" value="${escapeHtml(d.count || pos.length)}">
         <span class="muted small-text">Lager 1 = KS</span>
       </div>` : ''}
+      ${cfg.abOption ? `
+      <div class="cfg-row">
+        <div class="field"><span>Messrichtung A / B</span>
+          <div class="seg wide ab-seg">
+            <button type="button" class="${!cfg.abSwap ? 'on' : ''}" data-set="${p}.ab" data-val="std" data-keep="1">A quer · B längs</button>
+            <button type="button" class="${cfg.abSwap ? 'on' : ''}" data-set="${p}.ab" data-val="swap" data-keep="1">A längs · B quer</button>
+          </div>
+        </div>
+      </div>` : ''}
       ${cfg.sideOption ? `
       <div class="cfg-row">
         <div class="field"><span>Was wird gemessen?</span>
