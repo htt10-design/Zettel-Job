@@ -82,6 +82,24 @@ function printDocTitle(sheet) {
 }
 
 // ---------- Messtabellen ----------
+// Sollmaß mit Abmaßen wie in der technischen Zeichnung: 170,000 mit +0,040 / 0 hochgestellt rechts daneben
+// (oberes Abmaß = max − Soll, unteres = min − Soll; gleich groß → ±). Ohne Sollmaß: Bereich „min – max“.
+function tolDev(x, dec) {
+  if (Math.abs(x) < 1e-9) return '0';
+  return (x > 0 ? '+' : '−') + formatNum(Math.abs(x), dec);
+}
+function tolHtml(nom, min, max, dec) {
+  const n = parseNum(nom), lo = parseNum(min), hi = parseNum(max);
+  if (n == null) return lo == null && hi == null ? '' : escapeHtml((min || '…') + ' – ' + (max || '…'));
+  const head = `<span class="tol-nom">${escapeHtml(formatNum(n, dec))}</span>`;
+  if (lo == null && hi == null) return head;
+  const up = hi != null ? hi - n : null, dn = lo != null ? lo - n : null;
+  if (up != null && dn != null && up > 1e-9 && Math.abs(up + dn) < 1e-9) return head + `<span class="tol-pm">±${escapeHtml(formatNum(up, dec))}</span>`;
+  return head + `<span class="tol"><span class="tol-up">${up != null ? escapeHtml(tolDev(up, dec)) : ''}</span><span class="tol-lo">${dn != null ? escapeHtml(tolDev(dn, dec)) : ''}</span></span>`;
+}
+function tolMax(x) { return x ? '≤ ' + escapeHtml(x) : ''; }
+function tolRange(min, max) { return min || max ? escapeHtml((min || '…') + ' – ' + (max || '…')) : ''; }
+
 function printSpecLine(cfg, spec) {
   spec = spec || {};
   const u = ' mm';
@@ -118,13 +136,15 @@ function printMeasureHtml(order, sheet, cfg) {
   const dec = cfg.dec || 3;
   const rows = d.rows || {};
   const v = (st, text) => `<td class="num ${stCls(st)}">${escapeHtml(text)}</td>`;
+  const spec = d.spec || {};
   let prevBank = null;
   const trCls = p => { const b = bankOf(p); const c = prevBank !== null && b !== prevBank ? 'bank-start' : ''; prevBank = b; return c; };
   let table = '';
   if (cfg.kind === 'grid') {
     table = `<table class="pr-m"><thead>
       <tr><th rowspan="2" class="pos">${cfg.posKind === 'cyl' ? 'Zyl.' : 'Lager'}</th>${cfg.planes.map(pl => `<th colspan="${cfg.dirs.length}">${escapeHtml(pl.label)}</th>`).join('')}<th rowspan="2">Oval.</th>${cfg.planes.length > 1 ? '<th rowspan="2">Koniz.</th>' : ''}${cfg.extraCol ? `<th rowspan="2">${escapeHtml(cfg.extraCol.label)}</th>` : ''}<th rowspan="2" class="sym">Befund</th></tr>
-      <tr>${cfg.planes.map(() => cfg.dirs.map(dr => `<th>${escapeHtml(dr.label)}</th>`).join('')).join('')}</tr></thead><tbody>
+      <tr>${cfg.planes.map(() => cfg.dirs.map(dr => `<th>${escapeHtml(dr.label)}</th>`).join('')).join('')}</tr>
+      <tr class="pr-soll"><th class="pos">Soll</th>${cfg.planes.map(() => `<td colspan="${cfg.dirs.length}">${tolHtml(spec.nom, spec.min, spec.max, dec)}</td>`).join('')}<td>${tolMax(spec.ovalMax)}</td>${cfg.planes.length > 1 ? `<td>${tolMax(spec.conMax)}</td>` : ''}${cfg.extraCol ? `<td>${tolMax(spec.extraMax)}</td>` : ''}<td class="sym"></td></tr></thead><tbody>
       ${res.rows.map(r => `<tr class="${trCls(r.pos)}"><th class="pos">${escapeHtml(r.pos)}</th>
         ${cfg.planes.map(pl => cfg.dirs.map(dr => { const x = r.vals[pl.k + '_' + dr.k]; return v(x.st, (rows[r.pos] || {})[pl.k + '_' + dr.k] ? pv(x.n, dec) : ''); }).join('')).join('')}
         ${v(r.oval.st, pv(r.oval.n, dec))}${cfg.planes.length > 1 ? v(r.conic.st, pv(r.conic.n, dec)) : ''}
@@ -132,7 +152,8 @@ function printMeasureHtml(order, sheet, cfg) {
       </tbody></table>`;
   } else if (cfg.kind === 'points') {
     const one = cfg.points.length === 1;
-    table = `<table class="pr-m"><thead><tr><th class="pos">${cfg.posKind === 'cyl' ? 'Zylindernr.' : 'Pos.'}</th>${one ? `<th>${escapeHtml(cfg.points[0])} (mm)</th>` : cfg.points.map(p => `<th>${escapeHtml(p)}</th>`).join('') + '<th>Mittel</th><th>Streuung</th>'}${cfg.neighbor ? '<th>Δ Nachbar</th>' : ''}${cfg.extraCol ? `<th>${escapeHtml(cfg.extraCol.label)}</th>` : ''}<th class="sym">Befund</th>${cfg.note ? '<th class="note">Bemerkung</th>' : ''}</tr></thead><tbody>
+    table = `<table class="pr-m"><thead><tr><th class="pos">${cfg.posKind === 'cyl' ? 'Zylindernr.' : 'Pos.'}</th>${one ? `<th>${escapeHtml(cfg.points[0])} (mm)</th>` : cfg.points.map(p => `<th>${escapeHtml(p)}</th>`).join('') + '<th>Mittel</th><th>Streuung</th>'}${cfg.neighbor ? '<th>Δ Nachbar</th>' : ''}${cfg.extraCol ? `<th>${escapeHtml(cfg.extraCol.label)}</th>` : ''}<th class="sym">Befund</th>${cfg.note ? '<th class="note">Bemerkung</th>' : ''}</tr>
+      <tr class="pr-soll"><th class="pos">Soll</th><td colspan="${one ? 1 : cfg.points.length + 1}">${tolRange(spec.min, spec.max)}</td>${one ? '' : `<td>${tolMax(spec.spreadMax)}</td>`}${cfg.neighbor ? `<td>${tolMax(spec.neighborMax)}</td>` : ''}${cfg.extraCol ? '<td></td>' : ''}<td class="sym"></td>${cfg.note ? '<td></td>' : ''}</tr></thead><tbody>
       ${res.rows.map(r => `<tr class="${trCls(r.pos)}"><th class="pos">${escapeHtml(r.pos)}</th>
         ${r.vals.map(x => v(x.st, pv(x.n, dec))).join('')}${one ? '' : v(r.mean.st, pv(r.mean.n, dec)) + v(r.spread.st, pv(r.spread.n, dec))}
         ${cfg.neighbor ? v(r.neighbor.st, pv(r.neighbor.n, dec)) : ''}${cfg.extraCol ? `<td>${escapeHtml(r.extraText)}</td>` : ''}${symCell(r.st)}${cfg.note ? `<td>${escapeHtml((rows[r.pos] || {}).note || '')}</td>` : ''}</tr>`).join('')}
@@ -140,18 +161,20 @@ function printMeasureHtml(order, sheet, cfg) {
   } else {
     table = `<table class="pr-m"><thead>
       <tr><th rowspan="2" class="pos">${cfg.posKind === 'cyl' ? 'Zyl.' : 'Lager'}</th>${cfg.pairs.map(pr => `<th colspan="${cfg.boreOnly ? cfg.dirs.length : cfg.dirs.length * 2 + 1}">${escapeHtml(pr.label)}</th>`).join('')}<th rowspan="2" class="sym">Befund</th></tr>
-      <tr>${cfg.pairs.map(pr => cfg.dirs.map(dr => `<th>${escapeHtml(pr.bore)} ${escapeHtml(dr.label)}</th>`).join('') + (cfg.boreOnly ? '' : cfg.dirs.map(dr => `<th>${escapeHtml(pr.shaft)} ${escapeHtml(dr.label)}</th>`).join('') + '<th>Spiel</th>')).join('')}</tr></thead><tbody>
+      <tr>${cfg.pairs.map(pr => cfg.dirs.map(dr => `<th>${escapeHtml(pr.bore)} ${escapeHtml(dr.label)}</th>`).join('') + (cfg.boreOnly ? '' : cfg.dirs.map(dr => `<th>${escapeHtml(pr.shaft)} ${escapeHtml(dr.label)}</th>`).join('') + '<th>Spiel</th>')).join('')}</tr>
+      <tr class="pr-soll"><th class="pos">Soll</th>${cfg.pairs.map(pr => { const s = spec[pr.k] || {}; return `<td colspan="${cfg.dirs.length}">${tolHtml(s.nom, s.boreMin, s.boreMax, dec)}</td>` + (cfg.boreOnly ? '' : `<td colspan="${cfg.dirs.length}">${tolHtml(s.nom, s.shaftMin, s.shaftMax, dec)}</td><td>${tolRange(s.clrMin, s.clrMax)}</td>`); }).join('')}<td class="sym"></td></tr></thead><tbody>
       ${res.rows.map(r => `<tr class="${trCls(r.pos)}"><th class="pos">${escapeHtml(r.pos)}</th>
         ${r.pairs.map(pr => pr.bore.concat(pr.shaft).map(x => v(x.st, pv(x.n, dec))).join('') + (cfg.boreOnly ? '' : v(pr.clr.st, pv(pr.clr.n, dec)))).join('')}${symCell(r.st)}</tr>`).join('')}
       </tbody></table>`;
   }
-  const specLine = (cfg.boreOnly ? 'nur Gehäusebohrung gemessen' + (printSpecLine(cfg, d.spec) ? ' · ' : '') : '') + printSpecLine(cfg, d.spec);
+  // Sollmaß, Grenzwerte und Höchstwerte stehen in der Zeile „Soll“ der Tabelle; darüber nur noch der Rest
+  const specLine = [cfg.boreOnly ? 'nur Gehäusebohrung gemessen' : '', cfg.kind === 'grid' && spec.wear ? 'Verschleißgrenze ' + spec.wear + ' mm' : ''].filter(Boolean).join(' · ');
   // Bewertungsteil in .rt – entfällt beim Ausdruck ohne Bewertung (printNoRateCls)
   const sum = escapeHtml(`${res.measured}/${pos.length} gemessen`) + (res.bad ? `<span class="rt"> · <span>${res.bad}× außer Toleranz</span></span>` : '') + (res.obs ? `<span class="rt"> · <span>${res.obs}× Verschleißgrenze</span></span>` : '');
   return `
     <div class="pr-block">
       <div class="pr-block-head"><span>${escapeHtml(cfg.title)} <small>(Maße in mm)</small></span><span class="pr-block-sum">${sum}</span></div>
-      <div class="pr-spec"><b>Sollmaß / Grenzwerte:</b> ${specLine ? escapeHtml(specLine) : '______________________________________________'}</div>
+      ${specLine ? `<div class="pr-spec">${escapeHtml(specLine)}</div>` : ''}
       ${cfg.sketch ? `<div class="pr-sketch">${sketchSvg(cfg)}<span>${escapeHtml(cfg.sketch === 'liner' ? cfg.planes.length + ' Messebenen · ' + abDirText(cfg) : cfg.sketch === 'fit' ? 'Messebenen: Sitz oben (Bund) und Sitz unten (Führung) · ' + abDirText(cfg) + (cfg.boreOnly ? ' · nur Gehäusebohrung' : '') : (cfg.points.length === 1 ? 'Messung im OT' : cfg.points.length + ' Messpunkte, Pkt. 1 an KS, im Uhrzeigersinn'))}</span></div>` : ''}
       ${table}
     </div>`;

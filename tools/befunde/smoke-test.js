@@ -465,8 +465,10 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
       appData.settings.printSheetRating = keep; return off + ' | ' + on;
     });
     const spc = await page.evaluate(() => { const o = getActiveOrder(), s = o.sheets.find(x => x.type === 'liner'); const h = printSheetHtml(o, s, 1, 1);
-      return [/Sollmaß \/ Grenzwerte:/.test(h), /Sollmaß 170,000 mm/.test(h), /Grenzwerte 170,000 – 170,040 mm/.test(h), /Nominal size 170\.000 mm/.test(bfLocalize(h, 'en'))].join('/'); });
-    assert(spc === 'true/true/true/true', 'Sollmaß und Grenzwerte auf dem Blatt (auch ohne Bewertung, englisch): ' + spc, errors);
+      const row = (h.match(/<tr class="pr-soll">[\s\S]*?<\/tr>/) || [''])[0];
+      return [/tol-nom">170,000</.test(row), /tol-up">\+0,040</.test(row), /tol-lo">0</.test(row), /≤ 0,03/.test(row), /\+0\.040/.test(bfLocalize(h, 'en')),
+        tolHtml('90,000', '89,980', '90,020', 3).includes('±0,020'), tolHtml('', '0,05', '0,12', 2) === '0,05 – 0,12', /tol-lo">−0,010</.test(tolHtml('50', '49,99', '', 3))].join('/'); });
+    assert(spc === 'true/true/true/true/true/true/true/true', 'Zeile Soll in der Tabelle (Sollmaß + Abmaße, ±, Bereich, englisch): ' + spc, errors);
     assert(pr === 'false/false/false/true | true/true/true/false', 'Blätter ohne/mit Bewertung (sym/Kästchen/Spalte/neutral): ' + pr, errors);
     if (label === 'desktop') {
       await page.emulateMedia({ media: 'print' });
