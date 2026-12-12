@@ -38,7 +38,7 @@ const BF_EN = {
   // Messtabellen
   '(Maße in mm)': '(dimensions in mm)', 'Zyl.': 'Cyl.', 'Zylindernr.': 'Cyl. no.', 'Lager': 'Bearing', 'Pos.': 'Pos.', 'Position': 'Position',
   'Oval.': 'Oval.', 'Koniz.': 'Taper', 'Befund': 'Finding', 'Mittel': 'Mean', 'Streuung': 'Spread', 'Δ Nachbar': 'Δ neighbour', 'Spiel': 'Clearance',
-  'Sollwerte:': 'Nominal values:', 'Bewertung': 'Rating', 'Nr.': 'No.', 'Bauteil / Pos.': 'Component / pos.', 'Maßnahme / Empfehlung': 'Action / recommendation',
+  'Sollwerte:': 'Nominal values:', 'Sollmaß / Grenzwerte:': 'Nominal size / limits:', 'Sollmaß': 'Nominal size', 'Grenzwerte': 'Limits', 'Bewertung': 'Rating', 'Nr.': 'No.', 'Bauteil / Pos.': 'Component / pos.', 'Maßnahme / Empfehlung': 'Action / recommendation',
   'Feststellungen': 'Findings', 'Befunde': 'Findings', 'Prüfpunkt': 'Check point', 'Durchsicht-Checkliste': 'Survey checklist',
   'Innendurchmesser Laufbuchse': 'Cylinder liner bore', 'Einpassmaße Laufbuchse': 'Cylinder liner fitting dimensions', 'Buchsenüberstand': 'Liner protrusion',
   'Grundlagerbohrung (Lagergasse)': 'Main bearing bore (bearing line)', 'Grundlagerzapfen': 'Main bearing journals', 'Hublagerzapfen': 'Crankpin journals',

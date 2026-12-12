@@ -86,21 +86,22 @@ function printSpecLine(cfg, spec) {
   spec = spec || {};
   const u = ' mm';
   if (cfg.kind === 'grid') return [
-    spec.nom ? 'Nennmaß ' + spec.nom + u : '',
-    spec.min || spec.max ? 'Toleranz ' + (spec.min || '…') + ' – ' + (spec.max || '…') + u : '',
+    spec.nom ? 'Sollmaß ' + spec.nom + u : '',
+    spec.min || spec.max ? 'Grenzwerte ' + (spec.min || '…') + ' – ' + (spec.max || '…') + u : '',
     spec.wear ? 'Verschleißgrenze ' + spec.wear + u : '',
     spec.ovalMax ? 'Ovalität ≤ ' + spec.ovalMax : '',
     spec.conMax ? 'Konizität ≤ ' + spec.conMax : '',
     spec.extraMax && cfg.extraCol ? cfg.extraCol.label + ' ≤ ' + spec.extraMax : ''
   ].filter(Boolean).join(' · ');
   if (cfg.kind === 'points') return [
-    spec.min || spec.max ? 'Soll ' + (spec.min || '…') + ' – ' + (spec.max || '…') + u : '',
+    spec.min || spec.max ? 'Grenzwerte ' + (spec.min || '…') + ' – ' + (spec.max || '…') + u : '',
     spec.spreadMax && cfg.points.length > 1 ? 'Streuung ≤ ' + spec.spreadMax : '',
     spec.neighborMax ? 'Δ Nachbar ≤ ' + spec.neighborMax : ''
   ].filter(Boolean).join(' · ');
   return cfg.pairs.map(pr => {
     const s = spec[pr.k] || {};
     const parts = [
+      s.nom ? 'Sollmaß ' + s.nom + u : '',
       s.boreMin || s.boreMax ? pr.bore + ' ' + (s.boreMin || '…') + ' – ' + (s.boreMax || '…') : '',
       !cfg.boreOnly && (s.shaftMin || s.shaftMax) ? pr.shaft + ' ' + (s.shaftMin || '…') + ' – ' + (s.shaftMax || '…') : '',
       !cfg.boreOnly && (s.clrMin || s.clrMax) ? 'Spiel ' + (s.clrMin || '…') + ' – ' + (s.clrMax || '…') : ''
@@ -150,7 +151,7 @@ function printMeasureHtml(order, sheet, cfg) {
   return `
     <div class="pr-block">
       <div class="pr-block-head"><span>${escapeHtml(cfg.title)} <small>(Maße in mm)</small></span><span class="pr-block-sum">${sum}</span></div>
-      ${specLine ? `<div class="pr-spec">Sollwerte: ${escapeHtml(specLine)}</div>` : '<div class="pr-spec">Sollwerte: ______________________________________________</div>'}
+      <div class="pr-spec"><b>Sollmaß / Grenzwerte:</b> ${specLine ? escapeHtml(specLine) : '______________________________________________'}</div>
       ${cfg.sketch ? `<div class="pr-sketch">${sketchSvg(cfg)}<span>${escapeHtml(cfg.sketch === 'liner' ? cfg.planes.length + ' Messebenen · ' + abDirText(cfg) : cfg.sketch === 'fit' ? 'Messebenen: Sitz oben (Bund) und Sitz unten (Führung) · ' + abDirText(cfg) + (cfg.boreOnly ? ' · nur Gehäusebohrung' : '') : (cfg.points.length === 1 ? 'Messung im OT' : cfg.points.length + ' Messpunkte, Pkt. 1 an KS, im Uhrzeigersinn'))}</span></div>` : ''}
       ${table}
     </div>`;

@@ -464,6 +464,9 @@ const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR
       appData.settings.printSheetRating = true; const on = probe();
       appData.settings.printSheetRating = keep; return off + ' | ' + on;
     });
+    const spc = await page.evaluate(() => { const o = getActiveOrder(), s = o.sheets.find(x => x.type === 'liner'); const h = printSheetHtml(o, s, 1, 1);
+      return [/Sollmaß \/ Grenzwerte:/.test(h), /Sollmaß 170,000 mm/.test(h), /Grenzwerte 170,000 – 170,040 mm/.test(h), /Nominal size 170\.000 mm/.test(bfLocalize(h, 'en'))].join('/'); });
+    assert(spc === 'true/true/true/true', 'Sollmaß und Grenzwerte auf dem Blatt (auch ohne Bewertung, englisch): ' + spc, errors);
     assert(pr === 'false/false/false/true | true/true/true/false', 'Blätter ohne/mit Bewertung (sym/Kästchen/Spalte/neutral): ' + pr, errors);
     if (label === 'desktop') {
       await page.emulateMedia({ media: 'print' });
